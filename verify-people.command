@@ -13,6 +13,9 @@ if [[ -z $node_bin ]]; then print 'Install Node 20+ to run private verification.
 print 'OUTLIER People · Hunter Free only · maximum three lookup requests'
 print 'The domain and candidate names or work addresses go to Hunter.'
 read -r 'company_domain?Company domain (default tryprofound.com) > '
+if [[ -z ${HUNTER_API_KEY:-} && -x /usr/bin/security ]]; then
+  HUNTER_API_KEY="$(/usr/bin/security find-generic-password -a "$USER" -s outlier-hunter -w 2>/dev/null)" || HUNTER_API_KEY=""
+fi
 if [[ -z ${HUNTER_API_KEY:-} ]]; then
   read -rs 'HUNTER_API_KEY?Hunter Free API key (hidden) > '
   print

@@ -1,10 +1,10 @@
 [![OUTLIER Signals, an independent Profound field study by Nathan Okolo](docs/cover.png)](https://nuo24.github.io/outlier-signals/)
 
-# OUTLIER Signals + Enrich + People
+# OUTLIER Signals + Enrich + People + Creative
 
 **Which marketing teams are hiring to improve visibility in AI answers?** I built a research workflow that converts public job postings into an account list a go-to-market team can inspect before acting. This is an independent study of a use case for [Profound](https://www.tryprofound.com/features). I have no affiliation with Profound or access to its customer data.
 
-**[Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Find people](https://nuo24.github.io/outlier-signals/#people) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
+**[Try Creative](https://nuo24.github.io/outlier-signals/#creative) · [Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Find people](https://nuo24.github.io/outlier-signals/#people) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
 
 ## The result
 
@@ -23,6 +23,47 @@ I selected 45 companies across software, finance, commerce and services, includi
 
 The resulting review list was **46% smaller** than the broad keyword list, calculated as (28 − 15) / 28. This is a reduction in review volume. Precision, time saved, pipeline and revenue remain unmeasured. The Held tab shows ten companies because it also includes three without matching roles.
 
+## OUTLIER Creative
+
+[Open the campaign studio](https://nuo24.github.io/outlier-signals/#creative) · [Watch The Dress Code](https://nuo24.github.io/outlier-signals/creative/dress-code.mp4) · [Watch the code-rendered version](https://nuo24.github.io/outlier-signals/creative/motion.mp4)
+
+**Can one shoot support multiple creative tests?** N8 Finds is the first example. A fictional stylist arrives at a formal rooftop party in a white tee and wide denim. The brief keeps the joke visible with the sound off. A generated still anchors three feed layouts, a Story export and a silent 7-second edit. One separately generated 10-second Higgsfield Magi 2 take supplies voice and animation. A local template adds captions, branding and an end card for an 11.6-second vertical film. Subsequent CTA versions reuse the source. No ad spend or conversion lift is claimed.
+
+- **Static ad** — choose a treatment, edit copy and accent, switch between 1080 × 1350 and 1080 × 1920, or replace the still under Photo & direction. PNG export stays in-browser. Short lines work best with the subject on the right.
+- **Short video** — compare the two finished examples. Select Live titles to play your own motion edit. Recording uses MediaRecorder where available. Use the optional renderer for a predictable MP4.
+- **AI prompts** — the exact film prompt is fixed for reproducibility. Other templates follow your brief. Image generation and video generation happen externally. Copying a prompt or editing the template never runs a paid model.
+- **LinkedIn** — draft a text post, a visual question or a build note. The browser holds the drafts in memory. Export before leaving. No private Signals, Enrich or People records are passed to the creatives.
+
+**Test design.** The three treatments are concept explorations. For a controlled experiment change only one hook or CTA, keep audience and destination fixed, and use unique campaign tags. Check qualified outbound clicks per thousand impressions, then settled commission per attributed visit when available. Confirm rights, relevant affiliate disclosures and availability before any commercial use. Generated styling is illustrative.
+
+Inspired by Graphed’s [Static Ads](https://github.com/graphed-inc/marketing-skills/tree/main/skills/static-ads), [UGC Studio](https://github.com/graphed-inc/marketing-skills/tree/main/skills/ugc-studio) and [Seedance direction](https://github.com/graphed-inc/marketing-skills/blob/main/skills/ugc-studio/app/prompts/seedance.txt). This implementation uses original code and prompts. It separates factual claims from visual fiction, fixes dialogue and timing, and keeps typography and calls to action editable without a new generation.
+
+### Offline exports
+
+Use Node 22, FFmpeg with libx264, and local fonts. The browser version needs none of these. Run from the repository root. Use a fresh output folder for each batch.
+
+```sh
+npm install --no-save --package-lock=false @napi-rs/canvas@0.1.80
+node render.cjs private/demo
+# Or use a downloaded brief and your own local JPEG
+node render.cjs private/custom private/brief.json private/look.jpg
+# Optional replacement CTA for the raw rooftop take
+node finish.cjs private/rooftop-take.mp4 "Find your fit"
+```
+
+The last command is specific to a raw 10-second 1080 × 1920 clip with audio. Supply the original or adapt the captions and cue times in [finish.cjs](finish.cjs) for new footage. The published MP4 is already captioned. Fonts and line widths may vary by platform. The generated still and films are project examples. No third-party product photos or private prompts from another project are bundled.
+
+## LinkedIn scheduling
+
+The optional local helper uses [Buffer’s API](https://buffer.com/api), [asset upload](https://developers.buffer.com/guides/hosting-media.html) and [scheduled posts](https://developers.buffer.com/examples/create-scheduled-post.html). The free plan has limits. Check available slots and the intended LinkedIn account in Buffer. A successful schedule receipt confirms queueing. Check delivery in Buffer after each due time.
+
+1. Connect a LinkedIn profile in Buffer. Create a personal API key with account, organization and channel read access, post write access and asset write access for media. Keep it out of Git. Set `BUFFER_API_KEY` privately or on macOS use `security add-generic-password -a "$USER" -s outlier-buffer -w` and enter the key at the hidden prompt.
+2. Export drafts into `private/queue/linkedin.json`. Put the matching media in that folder, checking each filename and extension. Set `dueAt` on offline drafts, e.g. an ISO timestamp with timezone. The browser converts device times to UTC. A text draft needs no attachment. Preview the exact files locally. Keep fewer than 11 posts per batch.
+3. Get a LinkedIn ID with `node linkedin.cjs --channels`. Preview with `node linkedin.cjs private/queue/linkedin.json --channel CHANNEL_ID`. Preview needs no token and never uploads. Review the destination, copy, times and media.
+4. Only when ready to publish, repeat that preview command with `--schedule REVIEW_CODE` using its exact printed code. This uploads attachments and queues automatic publishing. Edits invalidate that code. Buffer holds the schedule so the laptop can sleep.
+
+Local receipts in `private/receipts` suppress repeat requests from this checkout. A pending receipt blocks replay after an ambiguous failure. Check the Buffer queue before reconciling it. Avoid parallel checkouts. The adapter is tested against simulated responses. Live use requires a connected account. There is no automated liking, commenting or login scripting.
+
 ## OUTLIER People
 
 **[Find a decision-maker](https://nuo24.github.io/outlier-signals/#people)** · Try Profound, then HubSpot. Open each role citation to judge the match. Use **People CSV** for the visible people and evidence. The list can be empty. Site coverage varies across companies.
@@ -36,7 +77,7 @@ The resulting review list was **46% smaller** than the broad keyword list, calcu
 
 ### Private verification on Hunter Free
 
-From a trusted local checkout on macOS, run `./verify-people.command` with Node 20+ installed. Enter the domain and a [Hunter Free API key](https://hunter.io/api-keys) at the hidden terminal prompt. The launcher writes only verified rows under `private/`. An empty result has headers only. Keep keys and exports off GitHub. Never paste your key into the public demo or a chat.
+From a trusted local checkout on macOS, run `./verify-people.command` with Node 20+ installed. The launcher accepts HUNTER_API_KEY, then tries your macOS Keychain service outlier-hunter for the current user, then prompts with hidden input. Enter the domain and, if prompted, a [Hunter Free API key](https://hunter.io/api-keys) at the hidden terminal prompt. The launcher writes only verified rows under `private/`. An empty result has headers only. Keep keys and exports off GitHub. Never paste your key into the public demo or a chat.
 
 For a batch, supply `HUNTER_API_KEY` through your local environment, then run these commands. The first produces public research without Hunter. The second uses your free allowance.
 

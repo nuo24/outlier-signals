@@ -39,6 +39,9 @@
     <script defer src="people.js"></script>
     <script defer src="live.js"></script>
     <script defer src="enrich.js"></script>
+    <link rel="stylesheet" href="creative/studio.css" />
+    <script defer src="creative/engine.js"></script>
+    <script defer src="creative/studio.js"></script>
   </head>
   <body>
     <header>
@@ -50,8 +53,8 @@
           >
           <div class="navlinks">
             <a href="#explorer">Explorer</a><a href="#enrich">Enrich</a
-            ><a href="#people">People</a><a href="#study">Case study</a
-            ><a href="#method">Method</a>
+            ><a href="#people">People</a><a href="#creative">Creative</a
+            ><a href="#study">Case study</a><a href="#method">Method</a>
           </div>
           <a
             class="git"
@@ -70,6 +73,208 @@
       </div>
     </header>
     <main class="wrap">
+      <section id="creative" hidden>
+        <div class="cr-head">
+          <div>
+            <div class="eyebrow">Campaign studio &nbsp; / &nbsp; 01</div>
+            <h1>OUTLIER Creative</h1>
+          </div>
+          <div class="cr-modes" aria-label="Creative format">
+            <button data-mode="static">Static ad</button
+            ><button data-mode="motion">Short video</button
+            ><button data-mode="prompt">AI prompts</button
+            ><button data-mode="social">LinkedIn</button>
+          </div>
+        </div>
+        <div class="cr-work">
+          <div class="cr-left">
+            <div class="cr-line">
+              <strong>Campaign brief</strong
+              ><button id="crReset">Reset demo</button>
+            </div>
+            <label>Brand<input id="crBrand" maxlength="26" /></label>
+            <label
+              >Concept<select id="crStyle">
+                <option value="0">01　The punchline</option>
+                <option value="1">02　The question</option>
+                <option value="2">03　The edit</option>
+              </select></label
+            >
+            <label
+              >Opening line<textarea
+                id="crHook"
+                rows="3"
+                maxlength="54"
+              ></textarea>
+            </label>
+            <label
+              >Payoff<textarea id="crPay" rows="2" maxlength="54"></textarea>
+            </label>
+            <label>Call to action<input id="crCta" maxlength="26" /></label>
+            <div class="cr-line">
+              <label for="crColor">Accent</label
+              ><input aria-label="Accent color" id="crColor" type="color" />
+            </div>
+            <details id="crMore">
+              <summary>Photo &amp; direction</summary>
+              <label
+                >Replace photo on this device<input
+                  id="crPhoto"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+              /></label>
+              <label>Theme<input id="crTheme" maxlength="28" /></label>
+              <label
+                >Scene<textarea
+                  id="crScene"
+                  rows="3"
+                  maxlength="230"
+                ></textarea>
+              </label>
+              <label
+                >Audience<textarea
+                  id="crAudience"
+                  rows="2"
+                  maxlength="130"
+                ></textarea>
+              </label>
+            </details>
+            <button id="crBrief">Download brief ↓</button>
+          </div>
+          <div class="cr-view">
+            <div class="cr-line">
+              <span class="eyebrow" id="crSize"></span
+              ><select aria-label="Output ratio" id="crRatio">
+                <option value="feed">Feed · 4:5</option>
+                <option value="story">Story · 9:16</option>
+              </select>
+            </div>
+            <div class="cr-frame">
+              <canvas
+                width="1080"
+                height="1350"
+                id="crCanvas"
+                role="img"
+                aria-label="Creative preview"
+              ></canvas>
+              <video
+                id="crVideo"
+                controls
+                playsinline
+                preload="none"
+                hidden
+              ></video>
+            </div>
+            <div class="cr-line">
+              <span id="crSource"></span
+              ><button id="crPlay" hidden>Play edit</button>
+            </div>
+          </div>
+          <div class="cr-right">
+            <div data-tool="static">
+              <div class="eyebrow">Art direction</div>
+              <h2>Test the hook</h2>
+              <p>
+                Compare three treatments with the same photo. Pick one, then
+                change a single line for a controlled test.
+              </p>
+              <div id="crOptions"></div>
+              <button class="dark" id="crPng">Download PNG ↓</button>
+              <p>
+                Keep the subject on the right. Use line breaks for up to three
+                short lines per field.
+              </p>
+              <button data-jump="social">Write a LinkedIn post →</button>
+            </div>
+            <div data-tool="motion" hidden>
+              <div class="eyebrow">Vertical video</div>
+              <h2>Choose a cut</h2>
+              <label
+                >Playback<select id="crKind">
+                  <option value="ai">N8 Finds · AI comedy</option>
+                  <option value="local">Live titles · 7 seconds</option>
+                  <option value="fixed">N8 Finds · Silent MP4</option>
+                </select></label
+              >
+              <p id="crMovieNote"></p>
+              <button id="crRecord" class="dark">Export this edit</button>
+              <p>
+                Use the AI prompts tab for a new scene or voice. The editor
+                makes no paid calls.
+              </p>
+            </div>
+            <div data-tool="prompt" hidden>
+              <div class="eyebrow">Creative direction</div>
+              <h2>Prompt builder</h2>
+              <label
+                >Format<select id="crRecipe">
+                  <option value="rooftop">N8 Finds · Exact film prompt</option>
+                  <option value="video">Cinematic short</option>
+                  <option value="selfie">Creator-led video</option>
+                  <option value="static">Static photography</option>
+                </select></label
+              >
+              <label
+                >Generation brief<textarea
+                  rows="13"
+                  id="crScript"
+                  readonly
+                ></textarea>
+              </label>
+              <button id="crCopyScript" class="dark">Copy prompt</button>
+              <p>
+                Edit the scene and audience under Photo &amp; direction. Paste
+                into your preferred model and check the price before rendering.
+              </p>
+            </div>
+            <div data-tool="social" hidden>
+              <div class="eyebrow">Founder content</div>
+              <h2>LinkedIn drafts</h2>
+              <label
+                >Post idea<select id="crType">
+                  <option value="0">Text · Measurement</option>
+                  <option value="1">Photo · Pick a hook</option>
+                  <option value="2">Video · Silent edit</option>
+                  <option value="3">Video · N8 Finds AI film</option>
+                </select></label
+              >
+              <label
+                >Post copy<textarea
+                  id="crPost"
+                  rows="8"
+                  maxlength="3000"
+                ></textarea>
+              </label>
+              <div class="cr-line">
+                <button id="crRegen">Use latest brief</button
+                ><button id="crCopyPost">Copy text</button>
+              </div>
+              <label
+                >Proposed time on this device<input
+                  id="crWhen"
+                  type="datetime-local"
+              /></label>
+              <button class="dark" id="crAdd">Save to draft queue</button>
+              <ol id="crQueue"></ol>
+              <button id="crJson" disabled>Export drafts ↓</button>
+              <p>
+                Drafts stay in this tab. Export before closing. Attach your
+                exported ad or video locally.
+                <a
+                  href="https://github.com/nuo24/outlier-signals#linkedin-scheduling"
+                  >Scheduling setup ↗</a
+                >
+              </p>
+            </div>
+            <div id="crMsg" role="status"></div>
+          </div>
+        </div>
+        <p class="cr-caption">
+          N8 Finds · Independent creative concept. AI styling illustrates an
+          outfit. Check actual products, offer and usage rights before running
+          an ad.
+        </p>
+      </section>
       <div id="explorer">
         <section class="tools">
           <div>

@@ -205,6 +205,10 @@
   $("stopLive").onclick = () => controller?.abort();
 
   function hero() {
+    if (location.hash === "#creative") {
+      document.title = "OUTLIER Creative · Campaign studio";
+      return;
+    }
     const active = location.hash === "#enrich" || peopleMode();
     const isPeople = peopleMode();
     document.querySelector("#enrich .tools h2").textContent = isPeople

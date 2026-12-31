@@ -434,12 +434,12 @@ $("threshold").oninput = () => {
 };
 $("threshold").oninput();
 function navigate() {
-  const active = ["enrich", "people", "study", "method"].includes(
+  const active = ["enrich", "people", "creative", "study", "method"].includes(
     location.hash.slice(1),
   )
     ? location.hash.slice(1)
     : "explorer";
-  for (const id of ["explorer", "enrich", "study", "method"])
+  for (const id of ["explorer", "enrich", "creative", "study", "method"])
     $(id).hidden = id !== (active === "people" ? "enrich" : active);
   document
     .querySelectorAll(".navlinks a")
