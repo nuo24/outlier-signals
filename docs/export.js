@@ -49,6 +49,54 @@ const csvCell = (x) => {
 };
 const engine =
   typeof module !== "undefined" ? require("./enrich-core.js") : Enrich;
+const liveHeaders = [
+  "Lookup UTC",
+  "Website title",
+  "Description",
+  "Description source",
+  "Industry",
+  "Location",
+  "Founded",
+  "Employees (as of)",
+  "GitHub public repos",
+  "Recent repo languages",
+  "Last observed push",
+  "Job board",
+  "Job listings",
+  "GTM title matches",
+  "Example roles",
+  "Careers URL",
+  "Funding mention (unverified)",
+  "Research sources",
+  "Coverage / 8",
+  "Source notes",
+];
+function liveCells(r) {
+  const l = r.live,
+    h = l?.hiring;
+  return [
+    l?.observed,
+    l?.title,
+    l?.summary,
+    l?.summarySource,
+    l?.sector,
+    l?.location,
+    l?.founded,
+    l?.employees,
+    l?.github?.repos,
+    l?.github?.languages,
+    l?.github?.pushed,
+    h?.provider,
+    h?.count,
+    h?.related,
+    h?.roles.map((j) => j.title + " — " + j.url).join(" | "),
+    l?.careers,
+    l?.funding,
+    l?.sources.map((x) => x.label + " — " + x.url).join(" | "),
+    l?.coverage,
+    l?.notes.join(" | "),
+  ].map((x) => x ?? "");
+}
 function csv(rows, format, date, batch) {
   const byAccount = new Map(batch.map((r) => [r.account, r]));
   const hub = format === "hubspot",
@@ -79,6 +127,8 @@ function csv(rows, format, date, batch) {
     "Category URL",
     "Reviewed UTC",
   );
+  const live = batch.some((r) => r.live);
+  if (live) head.push(...liveHeaders);
   const values = engine.handoff(rows, batch).map((a) => {
     const r = byAccount.get(a);
     const fields = hub
@@ -102,6 +152,7 @@ function csv(rows, format, date, batch) {
       r.source,
       r.source === "Research" ? r.ref.product_source : "",
       r.source === "Research" ? r.ref.reviewed_utc : "",
+      ...(live ? liveCells(r) : []),
     ];
   });
   return [head, ...values].map((r) => r.map(csvCell).join(",")).join("\r\n");
@@ -129,6 +180,8 @@ function auditCsv(rows, date) {
     "Proposed owner",
     "Proposed test",
   ];
+  const live = rows.some((r) => r.live);
+  if (live) header.push(...liveHeaders);
   const values = rows.map((r) => {
     const a = r.account,
       ref = r.ref;
@@ -138,7 +191,13 @@ function auditCsv(rows, date) {
       r.nameSource,
       r.category,
       r.source,
-      r.source === "Research" ? ref.product_source : "",
+      r.source === "Research"
+        ? ref.product_source
+        : r.live?.sources.find(
+            (s) =>
+              s.label ===
+              (r.source === "Website inference" ? "Company website" : r.source),
+          )?.url,
       ref?.reviewed_utc,
       ref?.related_record,
       ref?.relationship_source,
@@ -153,6 +212,7 @@ function auditCsv(rows, date) {
       r.reasons.join(" | "),
       a?.stage === "Priority" ? owner(a) : "",
       a?.stage === "Priority" ? promptFor(a) : "",
+      ...(live ? liveCells(r) : []),
     ];
   });
   return [header, ...values]

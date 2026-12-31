@@ -148,3 +148,186 @@
     padding: 16px;
   }
 }
+.researchPanel {
+  margin: 24px 0 0;
+  padding: 16px 18px 12px;
+  overflow: visible;
+}
+#researchBar,
+#researchBar label,
+.tips span,
+.sourceList,
+#candidates {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#researchBar label {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #c6d5cb;
+  padding: 0 14px;
+  height: 44px;
+  border-radius: 8px;
+  color: #476159;
+}
+#researchBar label:focus-within {
+  box-shadow: 0 0 0 2px #a5e8bf;
+}
+#researchBar input {
+  width: 100%;
+  border: 0;
+  font-size: 15px;
+  cursor: text;
+  outline: none;
+  background: transparent;
+}
+#researchBar button {
+  height: 44px;
+}
+#researchBar[aria-busy="true"] label svg {
+  animation: breathe 1s infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.25;
+  }
+}
+.tips {
+  font-size: 12px;
+  margin-top: 10px;
+  color: var(--muted);
+  align-items: baseline;
+}
+.tips button {
+  font-size: 12px;
+  background: #eff6ec;
+  color: #146041;
+  border: 0;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.tips details {
+  max-width: 52%;
+  border: 0;
+  padding: 0;
+  text-align: right;
+  margin: 0;
+  background: white;
+}
+.tips summary {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.tips details p {
+  text-align: left;
+  margin-top: 7px;
+}
+#researchStatus:not(:empty) {
+  padding: 10px 0 0;
+  color: #19613f;
+  font-size: 13px;
+}
+#candidates {
+  flex-wrap: wrap;
+}
+#candidates:not(:empty) {
+  margin-top: 12px;
+}
+#candidates button {
+  font-size: 12px;
+  padding: 6px 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.liveDetails {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.liveDetails p {
+  margin: 9px 0;
+}
+.meter {
+  color: var(--green);
+  font: 12px var(--mono);
+}
+.fact {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+}
+.fact strong {
+  text-align: right;
+  color: var(--ink);
+}
+.sourceList {
+  flex-wrap: wrap;
+  gap: 2px 15px;
+}
+.sourceList a {
+  font-size: 12px;
+}
+.jobBox {
+  background: #f1f7f2;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 10px;
+}
+.jobBox a {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.liveDetails details {
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+#record:has(.liveDetails) {
+  position: static;
+}
+#enrich .actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 750px) {
+  #researchBar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #researchBar label {
+    flex-basis: 100%;
+  }
+  #goLive {
+    flex: 1;
+  }
+  .tips {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tips details {
+    max-width: 100%;
+    text-align: left;
+  }
+  .researchPanel {
+    padding: 12px;
+    margin-top: 15px;
+  }
+  #researchBar input {
+    font-size: 16px;
+  }
+  .tips span {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #enrich .tools {
+    flex-wrap: wrap;
+  }
+  #enrich .actions button {
+    padding-inline: 6px;
+  }
+  #enrich .actions:has(#restore:not([hidden])) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

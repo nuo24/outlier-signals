@@ -11,16 +11,174 @@
   let route = "All",
     current,
     view = [];
+  let controller;
+  function report(text) {
+    $("researchStatus").textContent = text;
+  }
+  function busy(active) {
+    for (const id of [
+      "goLive",
+      "importList",
+      "restore",
+      "researchBatch",
+      "audit",
+      "save",
+      "reviewExport",
+      "companyQuery",
+    ])
+      $(id).disabled = active;
+    $("stopLive").hidden = !active;
+    $("researchBar").setAttribute("aria-busy", String(active));
+    $("candidates").replaceChildren();
+  }
+  function liveDetails(l) {
+    if (!l) return "";
+    const h = l.hiring;
+    const facts = [
+      ["Industry", l.sector],
+      ["Location", l.location],
+      ["Founded", l.founded],
+      ["Employees", l.employees],
+      ["Public repositories", l.github?.repos],
+      ["Recent repo languages", l.github?.languages],
+      ["Last observed push", l.github?.pushed],
+    ];
+    return `<section class="liveDetails">
+        <div class="line"><span class="eyebrow">Web research · ${esc(l.observed.slice(0, 10))}</span>
+        <span class="meter" title="Available fields out of eight">${l.coverage}/8 fields</span></div>
+        ${l.title ? `<p><strong>${esc(l.title)}</strong></p>` : ""}
+        ${l.summary ? `<p>${esc(l.summary)} <small>· ${esc(l.summarySource)}</small></p>` : ""}
+        ${facts
+          .filter(([, v]) => v || v === 0)
+          .map(
+            ([k, v]) =>
+              `<div class="line fact"><span>${k}</span><strong>${esc(v)}</strong></div>`,
+          )
+          .join("")}
+        ${h ? `<div class="jobBox"><div class="eyebrow">${esc(h.provider)} · Hiring</div><p><b>${h.count}</b> listings · <b>${h.related}</b> GTM title matches</p>${h.roles.map((j) => link(j.url, j.title)).join("")}</div>` : l.careers ? link(l.careers, "Careers page") : ""}
+        ${l.funding ? `<p>Funding mention · verify context</p><blockquote>${esc(l.funding)}</blockquote>` : ""}
+        ${l.sources.length ? `<div class="sourceList">${l.sources.map((s) => link(s.url, s.label)).join("")}</div>` : "<p>No matching public evidence returned. Check the domain or retry later. Missing fields remain blank.</p>"}
+        ${l.notes.length ? `<details><summary>Source notes (${l.notes.length})</summary><p>${esc(l.notes.join(" · "))}</p></details>` : ""}
+      </section>`;
+  }
+  async function startResearch(key) {
+    if (controller) return;
+    const ctl = (controller = new AbortController());
+    const signal = ctl.signal;
+    busy(true);
+    let completed = 0,
+      found = 0;
+    try {
+      let targets;
+      if (key) {
+        const existing = batch.find((r) => r.key === key);
+        const single =
+          existing ||
+          Enrich.build(accounts, window.RESEARCH, [{ domain: key }])[0];
+        targets = [single];
+        $("companyQuery").value = key;
+      } else targets = [...batch];
+      await Live.run(targets, {
+        signal,
+        progress: (n, domain, row) => {
+          if (!row) {
+            report(`Researching ${domain} · ${n + 1} of ${targets.length}`);
+            return;
+          }
+          completed++;
+          if (row.live.sources.length) found++;
+          if (key && batch === defaultBatch) batch = [row];
+          else if (batch.some((r) => r.key === domain))
+            batch = batch.map((r) => (r.key === domain ? row : r));
+          else batch = [row, ...batch];
+          if (key || completed === 1) refresh(domain);
+          else {
+            if (current?.key === domain) current = row;
+            draw();
+            hero();
+          }
+          render();
+          for (const id of ["audit", "reviewExport", "save"])
+            $(id).disabled = true;
+        },
+      });
+      report(
+        `${found} of ${completed} ${completed === 1 ? "domain" : "domains"} returned evidence · Export audit includes the visible results and sources.`,
+      );
+      if (key) focusRecord();
+    } catch (error) {
+      report(
+        signal.aborted
+          ? `Stopped after ${completed} domains. Completed records are available.`
+          : "Research unavailable. Check the domain and try again.",
+      );
+    } finally {
+      controller = null;
+      busy(false);
+      draw();
+      render();
+    }
+  }
+  $("researchBar").onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $("companyQuery").value.trim(),
+      key = Live.host(q);
+    if (key) return startResearch(key);
+    if (!q || q.includes(".") || /[@:\/?#]/.test(q))
+      return report("Enter a public company name or website domain.");
+    const ctl = (controller = new AbortController());
+    busy(true);
+    report("Finding company websites…");
+    let choices = [];
+    try {
+      choices = await Live.lookup(q, accounts, ctl.signal);
+    } catch {
+    } finally {
+      controller = null;
+      busy(false);
+      draw();
+      render();
+    }
+    if (ctl.signal.aborted) return report("Search cancelled.");
+    report(
+      choices.length
+        ? "Choose the official website to start research."
+        : "No reliable match. Try the official website domain.",
+    );
+    for (const option of choices) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = option.company + " · " + option.domain;
+      b.title = "Suggested by " + option.via;
+      b.onclick = () => startResearch(option.domain);
+      $("candidates").append(b);
+    }
+  };
+  $("companyQuery").oninput = () => {
+    $("candidates").replaceChildren();
+    report("");
+  };
+  $("researchBatch").onclick = () => startResearch();
+  $("stopLive").onclick = () => controller?.abort();
+
   function hero() {
     const active = location.hash === "#enrich";
     title.textContent = active ? "OUTLIER Enrich" : original[0];
     sub.textContent = active
-      ? "Match companies to hiring signals and check who owns the account."
+      ? "Research a company’s products, hiring activity and public footprint."
       : original[1];
     document.title = active ? "OUTLIER Enrich · Company research" : original[3];
     const values = [
       [batch.length, "Unique domains"],
-      [batch.filter((r) => r.source === "Research").length, "Categories added"],
+      batch.some((r) => r.live)
+        ? [
+            batch.filter((r) => r.live?.sources.length).length,
+            "With live sources",
+          ]
+        : [
+            batch.filter((r) => r.source === "Research").length,
+            "Categories added",
+          ],
       [batch.filter((r) => r.route === "Hold").length, "On hold"],
       ["$0", "Data spend"],
     ];
@@ -44,12 +202,13 @@
     $("record").innerHTML =
       `<div class="line"><div class="eyebrow">Company record</div>${badge(r)}</div>
     <div class="company">${a ? symbol(a) : ""}<div class="accountName"><h2>${esc(r.company)}</h2><small>${esc(r.key)}</small></div></div>
+    ${liveDetails(r.live)}
     <div class="ask section ${r.reasons.length ? "warning" : ""}">
-    <div class="eyebrow">${r.reasons.length ? "Hold from export" : "Next check"}</div>
+    <div class="eyebrow">${r.reasons.length ? "Hold from CRM export" : "Next check"}</div>
     ${r.reasons.map((x) => `<p>${esc(x)}</p>`).join("") || "<p>Verify the live role and check for an existing account owner in your CRM before import.</p>"}
     ${ref?.relationship_source ? link(ref.relationship_source, "Check relationship") : ""}
     </div>
-    <div class="section"><div class="eyebrow">Product category · ${r.source === "Input" ? "kept from CSV" : r.source === "Research" ? "added" : "unknown"}</div>
+    <div class="section"><div class="eyebrow">Product category · ${r.source === "Input" ? "kept from CSV" : r.source === "Research" ? "added" : r.source === "Missing" ? "unknown" : esc(r.source)}</div>
     <p><strong>${esc(r.category || "No category on file")}</strong></p>
     ${r.source === "Research" ? link(ref.product_source, "Company source · " + ref.reviewed_utc) : ""}</div>
     ${
@@ -71,6 +230,9 @@
         r.category,
         r.ref?.related_record,
         r.account?.company,
+        r.live?.title,
+        r.live?.sector,
+        r.live?.location,
         r.crm,
       ]
         .join(" ")
@@ -94,17 +256,21 @@
             r,
             i,
           ) => `<button class="row cols" data-choice="${i}" aria-pressed="${current === r}">
-    <span class="brand">${r.account ? symbol(r.account) : '<span class="symbol" style="--tone:#718179">?</span>'}<span><strong>${esc(r.company)}</strong><small>${esc(r.key)}</small></span></span>
-    <span class="signal"><strong title="${esc(r.category)}">${esc(r.category || "No category")}</strong><small>${r.account ? esc(r.account.segment) + " · " + r.account.score + "/100" : "Unmatched"}${fit && fit === r.account?.segment ? " · Fit" : ""}</small></span>
+    <span class="brand">${r.account ? symbol(r.account) : `<span class="symbol" style="--tone:#1a6957">${esc(r.company.charAt(0).toUpperCase())}</span>`}<span><strong>${esc(r.company)}</strong><small>${esc(r.key)}</small></span></span>
+    <span class="signal"><strong title="${esc(r.category)}">${esc(r.category || "No category")}</strong><small>${r.account ? esc(r.account.segment) + " · " + r.account.score + "/100" : r.live ? r.live.sources.length + (r.live.sources.length === 1 ? " public source" : " public sources") : "Unmatched"}${fit && fit === r.account?.segment ? " · Fit" : ""}</small></span>
     ${badge(r)}</button>`,
         )
         .join("") ||
       '<div class="blank">No matches. <button id="clearList">Clear filters</button></div>';
     const n = view.filter((r) => r.route === "Review").length;
     $("queueSize").textContent =
-      view.length + " records · " + n + " for review";
+      view.length +
+      (view.length === 1 ? " record · " : " records · ") +
+      n +
+      " for review";
     $("reviewExport").disabled = !n;
-    $("audit").disabled = !view.length;
+    $("audit").disabled = !!controller || !view.length;
+    if (controller) $("reviewExport").disabled = true;
     $("audit").title = "Download all filtered decisions, including holds";
     $("queue").scrollTop = 0;
     record();
@@ -114,7 +280,10 @@
     $("batchInfo").textContent =
       batch === defaultBatch
         ? "Signals · " + stamp
-        : n + " rows · " + (n - batch.length) + " merged";
+        : n +
+          (n === 1 ? " row · " : " rows · ") +
+          (n - batch.length) +
+          " merged";
     $("restore").hidden = $("batchNotice").hidden = batch === defaultBatch;
     $("lookup").value = "";
     $("fit").value = "";
@@ -161,11 +330,19 @@
       $("inputError").textContent = e.message;
       return;
     }
+    report(
+      "Local match complete. Choose Research all to fetch public evidence for the full batch.",
+    );
+    $("candidates").replaceChildren();
+    $("companyQuery").value = "";
     $("loadBox").close();
     refresh();
     render();
   };
   $("restore").onclick = () => {
+    $("companyQuery").value = "";
+    $("candidates").replaceChildren();
+    report("");
     batch = defaultBatch;
     refresh();
     render();
@@ -173,6 +350,7 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.demo && !controller) startResearch(b.dataset.demo);
     if (b.dataset.enrich) {
       refresh(Enrich.domain(b.dataset.enrich));
       window.addEventListener(

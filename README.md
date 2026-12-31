@@ -25,6 +25,45 @@ The resulting review list was **46% smaller** than the broad keyword list, calcu
 
 ## OUTLIER Enrich
 
+### Research a company outside the watchlist
+
+[Open live research](https://nuo24.github.io/outlier-signals/#enrich), enter a public website such as `supabase.com` and choose **Research company**. For a name such as “Profound”, choose the correct suggested domain first. Suggestions can be incomplete or ambiguous. A domain works independently of the name index.
+
+For a batch, use **Paste CSV → Match locally → Research all → Export audit**. Research all checks every unique domain in the active batch, even if you have a filter on screen. Stop keeps completed rows. Additional lookups join the current list. Reset returns to the original snapshot. Export audit includes the filtered rows, sources, timestamps, missing-data notes and any CRM restrictions you supplied.
+
+```csv
+domain,company,product_category,crm_status
+supabase.com,,,prospect
+tryprofound.com,Profound,,
+https://www.stripe.com/,,,
+```
+
+| Evidence | How [live research](docs/live.js) handles it |
+| --- | --- |
+| Company identity | Name suggestions use the watchlist, Wikidata and Clearbit autocomplete. Match external records by domain and flag cross-domain redirects. |
+| Website | Read the official homepage via [Jina Reader](https://jina.ai/reader/). Prefer its metadata and structured identity. [Microlink](https://microlink.io/pricing) provides a limited metadata fallback. Product categories inferred from keywords and possible funding mentions need human review. |
+| Industry and company facts | [Wikidata](https://www.wikidata.org/) must return a unique match for the official website. Founding year, location, industry and dated employee counts are optional. An old count can be the latest one available. |
+| Developer activity | Check the [GitHub organization](https://docs.github.com/en/rest/orgs/orgs) website against the domain. Report public repository count and sample recent languages and push dates from up to 20 recently pushed repos, excluding forks and archives. Public projects reveal only part of a company’s stack. |
+| Hiring | Follow an Ashby, Lever or Greenhouse link from the homepage or linked careers page, or use a known board from Signals or the Profound and Stripe examples. Count public listings and broad GTM title matches. Show up to three role links with engineering titles first. No board found leaves the count blank. |
+
+The eight-field indicator measures availability of title, summary, category, founding year, location, dated headcount, GitHub organization and hiring feed. It does not estimate buying intent. Today's public data sits alongside the dated Signals evidence. New companies stay out of the scored CRM handoff until the account is reviewed and added to Signals. Use **Export audit** to take those new company profiles with you.
+
+**Free usage and privacy.** No account, secret, paid fallback or server deployment is required. The page starts offline matching without any external lookup. Name searches send the search term to suggestion providers. Live requests send normalized domains, public site identifiers and derived search terms directly from the browser or CLI to the providers above. Providers can log requests. Pasted CRM fields and input URL paths stay local. Use only public domains. No contact finding, CRM writes or outreach. The app keeps a short in-memory cache and processes one company at a time. It respects [Reader](https://jina.ai/reader/) pacing and stops calling a provider for the session after HTTP 429. [GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) and other services have separate quotas. Blocked, stale, oversized or unavailable pages can yield incomplete records. Try small batches first.
+
+### Live CLI
+
+Node 20+ runs the same adapters. Results go to standard output. Counts and progress go to standard error. Use a domain for one lookup or a CSV for a batch.
+
+```sh
+mkdir -p private
+node enrich.js --find "Profound"
+node enrich.js --domain tryprofound.com > private/profound.csv
+node enrich.js --live --input private/input.csv > private/audit.csv
+```
+
+### Original Signals cohort
+
+
 [Open the free enrichment tool](https://nuo24.github.io/outlier-signals/#enrich) and choose **Hold → Brex**. The hiring evidence is strong, but the acquisition by Capital One creates a risk of assigning the company to the wrong team. The record links to both the role and the acquisition announcement so a reviewer can decide who owns it.
 
 | Result from the priority list | Accounts |
@@ -37,11 +76,11 @@ The four checks concern Brex and Capital One, Inspira’s admissions brand and i
 
 ### Try your own data
 
-Choose **Paste CSV → Try sample data → Enrich list**. Seven illustrative rows become six domains. Two can go to review. The sample CRM statuses are fictional. Reset restores the published cohort.
+Choose **Paste CSV → Try sample data → Match locally**. Seven illustrative rows become six domains. Two can go to review. The sample CRM statuses are fictional. Reset restores the published cohort.
 
 - Paste up to 500 rows and 250,000 characters. Each field allows 500 characters. Include `domain` and optionally `company`, `product_category` and `crm_status`. Use only company information. The page processes the input in memory. Reset or reload clears the active list.
 - The [matching engine](docs/enrich-core.js) strips URL paths and ordinary www prefixes. It keeps distinct subdomains separate and groups identical hosts before making decisions. The first nonblank input wins for each field. Signals supplies missing names and the [research catalog](docs/research.js) supplies missing product categories. Segment preference changes display order independently of hiring evidence.
-- A conflicting duplicate, any CRM status other than blank or `prospect`, missing research, a relationship flag or a non-priority Signals result blocks handoff. Unknown domains stay visible on hold. Coverage is limited to the 45 snapshot domains and 15 reviewed categories. No paid providers, live web lookup, contact discovery or remote storage are involved.
+- A conflicting duplicate, any CRM status other than blank or `prospect`, missing research, a relationship flag or a non-priority Signals result blocks handoff. Unknown domains stay visible on hold. The offline catalog covers 45 snapshot domains and 15 reviewed categories. Use Research all to expand beyond this snapshot.
 - **Export audit** keeps the filtered evidence and reasons, including holds. **Export for review** offers Clay or HubSpot mapping. A pasted list limits exports from both tabs until reset or reload. Keep exported files private.
 
 ### Run a batch offline
@@ -56,7 +95,7 @@ node enrich.js --format hubspot > private/companies.csv
 node enrich.js --input private/input.csv --signals private/data.js --segment Software --format clay > private/review.csv
 ```
 
-To expand coverage, add boards to a private copy of [the watchlist](accounts.csv), run `python3 signals.py --watchlist private/accounts.csv` and supply `--research private/catalog.json` with your complete reviewed array. Use the fields in [research.js](docs/research.js), omitting the assignment and final semicolon for plain JSON. Include one row per domain with a product category, source URL and UTC review date. Record the related company, reason and relationship source whenever a match needs verification. The command reads JSON as data and never executes supplied files.
+To expand the scored watchlist, add boards to a private copy of [the watchlist](accounts.csv), run `python3 signals.py --watchlist private/accounts.csv` and supply `--research private/catalog.json` with your complete reviewed array. Use the fields in [research.js](docs/research.js), omitting the assignment and final semicolon for plain JSON. Include one row per domain with a product category, source URL and UTC review date. Record the related company, reason and relationship source whenever a match needs verification. The command reads JSON as data and never executes supplied files.
 
 ### Adapted from Graphed
 
@@ -138,6 +177,6 @@ The evaluator reports separate denominators for completed observations and cover
 - I adapted the feed normalization approach from my earlier [OUTLIER job search project](https://github.com/nuo24/outlier-job-search/blob/4eb8fc466a3220b7370c5bba163e3cff50a715df/feeds.py). [HiringSignals](https://github.com/Teycir/HiringSignals) informed the evidence trail design. No code from that project is bundled.
 - Public feeds follow the [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api), [Greenhouse](https://developers.greenhouse.io/job-board.html) and [Lever](https://github.com/lever/postings-api) interfaces. Employers own their listing text. Only short extracts and source links are included.
 - [Profound’s product](https://www.tryprofound.com/features), [customer examples](https://www.tryprofound.com/customers) and [Ramp study](https://www.tryprofound.com/customers/ramp) informed the use case. Prompts are proposals for measurement.
-- [Inter](https://rsms.me/inter/) is distributed under the [SIL Open Font License](docs/OFL.txt). The site uses static HTML, CSS and JavaScript with no third-party tracking.
+- [Inter](https://rsms.me/inter/) is distributed under the [SIL Open Font License](docs/OFL.txt). The site uses static HTML, CSS and JavaScript. Live searches rely on the external providers listed above.
 
 Built by [Nathan Okolo](https://github.com/nuo24).

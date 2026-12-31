@@ -17,7 +17,7 @@ function readSnapshot(file, name) {
       : text,
   );
 }
-function main() {
+async function main() {
   const { values } = parseArgs({
     options: {
       signals: {
@@ -29,6 +29,9 @@ function main() {
         default: path.join(__dirname, "docs/research.js"),
       },
       input: { type: "string" },
+      live: { type: "boolean" },
+      domain: { type: "string" },
+      find: { type: "string" },
       format: { type: "string", default: "audit" },
       segment: { type: "string" },
       help: { type: "boolean" },
@@ -36,7 +39,7 @@ function main() {
   });
   if (values.help) {
     console.log(
-      "node enrich.js [--input companies.csv] [--signals data.js] [--research catalog.json] [--segment Software] [--format audit|clay|hubspot]",
+      "node enrich.js [--domain example.com | --find name | --input companies.csv [--live]] [--signals data.js] [--research catalog.json] [--segment Software] [--format audit|clay|hubspot]",
     );
     return;
   }
@@ -44,11 +47,40 @@ function main() {
     throw Error("Use audit, clay or hubspot.");
   const snapshot = readSnapshot(values.signals, "SIGNALS");
   const refs = readSnapshot(values.research, "RESEARCH");
-  const input =
-    values.input === undefined
+  const Live = require("./docs/live");
+  if (values.find !== undefined) {
+    const options = await Live.lookup(values.find, snapshot.accounts);
+    console.log(JSON.stringify(options, null, 2));
+    return;
+  }
+  if (
+    values.domain !== undefined &&
+    (values.input !== undefined || !Live.host(values.domain))
+  )
+    throw Error("Use one public domain or an input CSV.");
+  const input = values.domain
+    ? [{ domain: values.domain }]
+    : values.input === undefined
       ? undefined
       : E.parse(fs.readFileSync(values.input, "utf8"));
-  const rows = E.rank(E.build(snapshot.accounts, refs, input), values.segment);
+  let rows = E.rank(E.build(snapshot.accounts, refs, input), values.segment);
+  if (values.live || values.domain) {
+    rows = await Live.run(rows, {
+      progress: (n, d, r) => {
+        if (r)
+          console.error(
+            n +
+              "/" +
+              rows.length +
+              " · " +
+              d +
+              " · " +
+              r.live.sources.length +
+              " sources",
+          );
+      },
+    });
+  }
   const date = snapshot.observed.slice(0, 10);
   const selected = rows.map((r) => r.account).filter(Boolean);
   const output =
@@ -61,9 +93,7 @@ function main() {
   );
   process.stdout.write(output + "\r\n");
 }
-try {
-  main();
-} catch (error) {
+main().catch((error) => {
   console.error("Enrich failed · " + error.message);
   process.exitCode = 1;
-}
+});

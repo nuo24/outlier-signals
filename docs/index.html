@@ -6,15 +6,15 @@
     <title>OUTLIER Signals · AI search hiring intelligence</title>
     <meta
       name="description"
-      content="Nathan Okolo’s independent Profound case study. Explore the hiring evidence behind 15 accounts worth reviewing for AI search."
+      content="Nathan Okolo’s independent Profound case study. Research public company domains and inspect AI search hiring signals."
     />
     <meta
       property="og:title"
-      content="OUTLIER Signals · Which teams are investing in AI search?"
+      content="OUTLIER Signals + Enrich · Live company research"
     />
     <meta
       property="og:description"
-      content="An independent GTM engineering project by Nathan Okolo. From 3,656 public postings to 15 accounts for review."
+      content="Look up a company, review its hiring activity and export the evidence. An independent GTM engineering project by Nathan Okolo."
     />
     <meta property="og:type" content="website" />
     <meta
@@ -36,6 +36,7 @@
     <script defer src="enrich-core.js"></script>
     <script defer src="export.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="live.js"></script>
     <script defer src="enrich.js"></script>
   </head>
   <body>
@@ -121,14 +122,61 @@
         </div>
       </div>
       <section id="enrich" hidden>
+        <section class="panel researchPanel" aria-label="Live company research">
+          <form id="researchBar">
+            <label for="companyQuery"
+              ><i data-i="find"></i>
+              <input
+                id="companyQuery"
+                aria-label="Company name or domain"
+                placeholder="Enter a company name or domain"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="253"
+                required
+              />
+            </label>
+            <button class="dark" id="goLive">
+              Research company <i data-i="arrow"></i>
+            </button>
+            <button type="button" id="stopLive" hidden>Stop</button>
+          </form>
+          <div id="candidates"></div>
+          <div id="researchStatus" role="status"></div>
+          <div class="line tips">
+            <span
+              >Try
+              <button type="button" data-demo="tryprofound.com">
+                Profound
+              </button>
+              <button type="button" data-demo="supabase.com">Supabase</button>
+              <button type="button" data-demo="stripe.com">Stripe</button></span
+            >
+            <details>
+              <summary>Who receives the query?</summary>
+              <p>
+                Names go to Wikidata and Clearbit for suggestions. Live research
+                shares normalized domains and public site identifiers with Jina
+                Reader, Microlink, Wikidata, GitHub and public job boards. CRM
+                fields stay in this tab. Use public company domains only. Free
+                services have rate limits.
+              </p>
+            </details>
+          </div>
+        </section>
         <div class="tools">
           <div>
-            <h2>Account enrichment</h2>
+            <h2>Account research</h2>
             <span id="batchInfo"></span>
           </div>
           <div class="actions">
             <button id="restore" hidden>Reset</button
             ><button id="importList">Paste CSV</button
+            ><button
+              id="researchBatch"
+              title="Research every domain in the active batch"
+            >
+              Research all</button
             ><button id="audit" class="dark">
               <i data-i="down"></i> Export audit
             </button>
@@ -166,8 +214,8 @@
           ></aside>
         </div>
         <p class="fine">
-          The audit includes holds and reasons. Clay and HubSpot files include
-          review rows only. Confirm CRM ownership before import.
+          The audit includes live results, holds and reasons. Clay and HubSpot
+          files include review rows only. Confirm CRM ownership before import.
           <a href="#method">How matching works →</a>
         </p>
       </section>
@@ -177,9 +225,10 @@
         </form>
         <h2>Match your companies</h2>
         <p>
-          Paste up to 500 company rows to match against 45 Signals domains and
-          15 researched categories. Your list stays in this tab and limits both
-          tools’ exports until reset or reload.
+          Paste up to 500 rows. Match locally first, then choose Research all
+          for live evidence, including unfamiliar domains. Only domains and
+          derived public identifiers go to research services. Your list limits
+          exports until reset or reload.
         </p>
         <p>
           Include <code>domain</code>. Optional columns are
@@ -198,7 +247,7 @@
         <small id="inputError" role="alert"></small>
         <div class="line">
           <button id="example">Try sample data</button
-          ><button id="matchList" class="dark">Enrich list</button>
+          ><button id="matchList" class="dark">Match locally</button>
         </div>
       </dialog>
       <article id="study" hidden></article>
