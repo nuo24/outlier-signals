@@ -3,16 +3,15 @@ const { test } = require("node:test"),
   fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os");
-const {
-  choices,
-  base,
-  posts,
-  prompts,
-  draw,
-} = require("../docs/creative/engine.js");
+const { choices, base, prompts, draw } = require("../docs/creative/engine.js");
 const { prepare, approval, commit, api } = require("../linkedin.cjs");
 const future = "2099-04-06T13:00:00Z";
-const text = { type: "text", text: "Test draft", dueAt: future };
+const text = {
+  lane: "marketing-engineering",
+  type: "text",
+  text: "Test draft",
+  dueAt: future,
+};
 function sample(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "outlier-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -25,12 +24,8 @@ function sample(t) {
     },
   };
 }
-test("3 creative treatments, 4 post templates and a separate fixed film prompt", () => {
+test("3 creative treatments and a separate fixed film prompt", () => {
   assert.equal(choices.length, 3);
-  assert.deepEqual(
-    posts(base).map((p) => p.type),
-    ["text", "image", "video", "video"],
-  );
   const p = prompts({ ...base, brand: "Example brand" });
   assert.match(p.selfie, /Example brand/);
   assert.match(p.video, /No reviews/);
@@ -135,4 +130,24 @@ test("Buffer uploads exact media bytes before a LinkedIn-only scheduled mutation
   assert.equal(uploads, 0);
   assert.equal(await client.schedule(row, dest), "scheduled");
   assert.equal(uploads, 1);
+});
+
+test("Creative cannot export LinkedIn posts or feed the professional queue", (t) => {
+  const { read } = sample(t);
+  for (const draft of [
+    { lane: undefined },
+    { lane: "ads" },
+    { text: "N8 Finds sale" },
+    { text: "Nate Finds" },
+    { text: "N8.finds" },
+    { type: "image", file: "ad-1.png" },
+    { type: "video", file: "dress-code.mp4" },
+  ])
+    assert.throws(() => read([{ ...text, ...draft }]), /professional/i);
+  assert.equal(require("../docs/creative/engine").posts, undefined);
+  for (const f of ["docs/creative/studio.js", "docs/index.html", "render.cjs"])
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(__dirname, "..", f), "utf8"),
+      /crQueue|crPost|linkedin[.]json|data-mode="social"/,
+    );
 });

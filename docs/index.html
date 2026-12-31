@@ -82,8 +82,7 @@
           <div class="cr-modes" aria-label="Creative format">
             <button data-mode="static">Static ad</button
             ><button data-mode="motion">Short video</button
-            ><button data-mode="prompt">AI prompts</button
-            ><button data-mode="social">LinkedIn</button>
+            ><button data-mode="prompt">AI prompts</button>
           </div>
         </div>
         <div class="cr-work">
@@ -184,7 +183,6 @@
                 Keep the subject on the right. Use line breaks for up to three
                 short lines per field.
               </p>
-              <button data-jump="social">Write a LinkedIn post →</button>
             </div>
             <div data-tool="motion" hidden>
               <div class="eyebrow">Vertical video</div>
@@ -225,45 +223,6 @@
               <p>
                 Edit the scene and audience under Photo &amp; direction. Paste
                 into your preferred model and check the price before rendering.
-              </p>
-            </div>
-            <div data-tool="social" hidden>
-              <div class="eyebrow">Founder content</div>
-              <h2>LinkedIn drafts</h2>
-              <label
-                >Post idea<select id="crType">
-                  <option value="0">Text · Measurement</option>
-                  <option value="1">Photo · Pick a hook</option>
-                  <option value="2">Video · Silent edit</option>
-                  <option value="3">Video · N8 Finds AI film</option>
-                </select></label
-              >
-              <label
-                >Post copy<textarea
-                  id="crPost"
-                  rows="8"
-                  maxlength="3000"
-                ></textarea>
-              </label>
-              <div class="cr-line">
-                <button id="crRegen">Use latest brief</button
-                ><button id="crCopyPost">Copy text</button>
-              </div>
-              <label
-                >Proposed time on this device<input
-                  id="crWhen"
-                  type="datetime-local"
-              /></label>
-              <button class="dark" id="crAdd">Save to draft queue</button>
-              <ol id="crQueue"></ol>
-              <button id="crJson" disabled>Export drafts ↓</button>
-              <p>
-                Drafts stay in this tab. Export before closing. Attach your
-                exported ad or video locally.
-                <a
-                  href="https://github.com/nuo24/outlier-signals#linkedin-scheduling"
-                  >Scheduling setup ↗</a
-                >
               </p>
             </div>
             <div id="crMsg" role="status"></div>

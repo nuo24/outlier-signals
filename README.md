@@ -4,7 +4,7 @@
 
 **Which marketing teams are hiring to improve visibility in AI answers?** I built a research workflow that converts public job postings into an account list a go-to-market team can inspect before acting. This is an independent study of a use case for [Profound](https://www.tryprofound.com/features). I have no affiliation with Profound or access to its customer data.
 
-**[Try Creative](https://nuo24.github.io/outlier-signals/#creative) · [Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Find people](https://nuo24.github.io/outlier-signals/#people) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
+**[Run the five-point test](https://nuo24.github.io/outlier-signals/cutoff.html) · [Try Creative](https://nuo24.github.io/outlier-signals/#creative) · [Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Find people](https://nuo24.github.io/outlier-signals/#people) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
 
 ## The result
 
@@ -32,7 +32,7 @@ The resulting review list was **46% smaller** than the broad keyword list, calcu
 - **Static ad** — choose a treatment, edit copy and accent, switch between 1080 × 1350 and 1080 × 1920, or replace the still under Photo & direction. PNG export stays in-browser. Short lines work best with the subject on the right.
 - **Short video** — compare the two finished examples. Select Live titles to play your own motion edit. Recording uses MediaRecorder where available. Use the optional renderer for a predictable MP4.
 - **AI prompts** — the exact film prompt is fixed for reproducibility. Other templates follow your brief. Image generation and video generation happen externally. Copying a prompt or editing the template never runs a paid model.
-- **LinkedIn** — draft a text post, a visual question or a build note. The browser holds the drafts in memory. Export before leaving. No private Signals, Enrich or People records are passed to the creatives.
+- Campaign media stays separate from the professional publishing workflow. There is no social publishing control in Creative.
 
 **Test design.** The three treatments are concept explorations. For a controlled experiment change only one hook or CTA, keep audience and destination fixed, and use unique campaign tags. Check qualified outbound clicks per thousand impressions, then settled commission per attributed visit when available. Confirm rights, relevant affiliate disclosures and availability before any commercial use. Generated styling is illustrative.
 
@@ -53,12 +53,23 @@ node finish.cjs private/rooftop-take.mp4 "Find your fit"
 
 The last command is specific to a raw 10-second 1080 × 1920 clip with audio. Supply the original or adapt the captions and cue times in [finish.cjs](finish.cjs) for new footage. The published MP4 is already captioned. Fonts and line widths may vary by platform. The generated still and films are project examples. No third-party product photos or private prompts from another project are bundled.
 
-## LinkedIn scheduling
+## Professional LinkedIn research
+
+The [five-point test](https://nuo24.github.io/outlier-signals/cutoff.html) is a standalone example of a reproducible field note. It uses a frozen, reduced snapshot so future feed refreshes cannot change the result. Compare which companies move in and out, inspect the public role evidence and decide whether the loss of coverage is worth the reduction in workload.
+
+Run `python3 editorial.py private/editorial` with your own local metadata. Keep all personal research files outside the public site. The analyzer generates a weekday search plan, score table and Markdown report. A connected research agent or reviewer supplies observations. This command alone does not collect posts.
+
+- `people.json` is a list of objects with `author` (profile slug) and `name`.
+- `posts.json` and optional `observations/*.json` each contain an array of original post observations with author slug, canonical LinkedIn post URL in `url`, ISO day strings `date` and `observed`, a short `topic` tag, source, reactions and comments. Omit unavailable counts or set them to null. Repeated activities use the latest usable snapshot.
+- Compare reactions plus comments against at least five other posts by the same person within a year of the post, excluding the post itself. Exclude data observed before day three, incomplete counters and uncertain pairs of zeros. Flag 2× or higher with 20+ interactions for editorial review. Treat announcements and milestones separately. No impression or reach estimates. This retrospective comparison is for topic selection and cannot predict the performance of a new post.
+- Keep the source link and an independent record of the experiment. Write from your own evidence. Review technical and factual claims before building a new professional queue. No public social posts are generated from the ad editor.
+
+### Optional scheduling
 
 The optional local helper uses [Buffer’s API](https://buffer.com/api), [asset upload](https://developers.buffer.com/guides/hosting-media.html) and [scheduled posts](https://developers.buffer.com/examples/create-scheduled-post.html). The free plan has limits. Check available slots and the intended LinkedIn account in Buffer. A successful schedule receipt confirms queueing. Check delivery in Buffer after each due time.
 
 1. Connect a LinkedIn profile in Buffer. Create a personal API key with account, organization and channel read access, post write access and asset write access for media. Keep it out of Git. Set `BUFFER_API_KEY` privately or on macOS use `security add-generic-password -a "$USER" -s outlier-buffer -w` and enter the key at the hidden prompt.
-2. Export drafts into `private/queue/linkedin.json`. Put the matching media in that folder, checking each filename and extension. Set `dueAt` on offline drafts, e.g. an ISO timestamp with timezone. The browser converts device times to UTC. A text draft needs no attachment. Preview the exact files locally. Keep fewer than 11 posts per batch.
+2. Save a separate professional draft array into `private/queue/linkedin.json`. Put the matching media in that folder, checking each filename and extension. Set `dueAt` on offline drafts, e.g. an ISO timestamp with timezone. Each draft needs lane set to `marketing-engineering`, type, text, dueAt and an optional file basename. Legacy queues and known demo attachments are rejected. A text draft needs no attachment. Preview the exact files locally. Keep fewer than 11 posts per batch.
 3. Get a LinkedIn ID with `node linkedin.cjs --channels`. Preview with `node linkedin.cjs private/queue/linkedin.json --channel CHANNEL_ID`. Preview needs no token and never uploads. Review the destination, copy, times and media.
 4. Only when ready to publish, repeat that preview command with `--schedule REVIEW_CODE` using its exact printed code. This uploads attachments and queues automatic publishing. Edits invalidate that code. Buffer holds the schedule so the laptop can sleep.
 

@@ -1,11 +1,9 @@
 (() => {
-  const { base, choices, draw, prompts, posts } = window.OutlierCreative;
+  const { base, choices, draw, prompts } = window.OutlierCreative;
   const get = (id) => document.getElementById("cr" + id),
     all = (q) => [...document.querySelectorAll("#creative " + q)];
   const canvas = get("Canvas"),
-    video = get("Video"),
-    queue = [],
-    edits = new Map();
+    video = get("Video");
   let pic,
     mode = "static",
     frame = 0,
@@ -32,9 +30,7 @@
     for (const [k, v] of Object.entries(fields))
       if (v in d) get(k).value = d[v];
   };
-  const movie = () =>
-    (mode === "motion" && get("Kind").value !== "local") ||
-    (mode === "social" && get("Type").value === "3");
+  const movie = () => mode === "motion" && get("Kind").value !== "local";
   function download(url, name) {
     const a = document.createElement("a");
     a.href = url;
@@ -64,10 +60,6 @@
       msg("Text selected. Use your device’s Copy command.");
     }
   }
-  function updatePost() {
-    const i = get("Type").value;
-    get("Post").value = edits.get(i) ?? posts(data())[i].text;
-  }
   function stop() {
     if (recording) return;
     cancelAnimationFrame(frame);
@@ -81,9 +73,9 @@
     const d = data(),
       vertical = mode === "motion" || movie() || get("Ratio").value === "story",
       fixed = movie(),
-      ai = mode === "social" || get("Kind").value === "ai";
+      ai = get("Kind").value === "ai";
     get("Script").value = prompts(d)[get("Recipe").value];
-    updatePost();
+
     get("Ratio").hidden = mode === "motion" || fixed;
     get("Play").hidden = mode !== "motion" || fixed;
     canvas.hidden = fixed;
@@ -199,7 +191,6 @@
       all("button,textarea,input,select").forEach(
         (el) => (el.disabled = state),
       );
-      get("Json").disabled = state || !queue.length;
     };
     const cleanup = () => {
       stream.getTracks().forEach((t) => t.stop());
@@ -235,22 +226,6 @@
       msg("Couldn’t record in this browser. Use the offline renderer.");
     }
   }
-  function showQueue() {
-    get("Queue").replaceChildren();
-    get("Json").disabled = !queue.length;
-    queue.forEach((q, i) => {
-      const li = document.createElement("li"),
-        btn = document.createElement("button");
-      li.textContent = q.type + " · " + new Date(q.dueAt).toLocaleString();
-      btn.textContent = "Remove";
-      btn.onclick = () => {
-        queue.splice(i, 1);
-        showQueue();
-      };
-      li.append(btn);
-      get("Queue").append(li);
-    });
-  }
   function init() {
     loaded = true;
     loadFields(base);
@@ -266,8 +241,8 @@
       b.onclick = () => choose(i);
       get("Options").append(b);
     });
-    all("[data-mode],[data-jump]").forEach(
-      (b) => (b.onclick = () => switchTo(b.dataset.mode || b.dataset.jump)),
+    all("[data-mode]").forEach(
+      (b) => (b.onclick = () => switchTo(b.dataset.mode)),
     );
     Object.keys(fields).forEach((k) => (get(k).oninput = render));
     get("Style").onchange = (e) => choose(+e.target.value);
@@ -299,35 +274,6 @@
     };
     get("Record").onclick = record;
     get("CopyScript").onclick = () => copy("Script");
-    get("CopyPost").onclick = () => copy("Post");
-    get("Post").oninput = (e) => edits.set(get("Type").value, e.target.value);
-    get("Regen").onclick = () => {
-      edits.delete(get("Type").value);
-      updatePost();
-    };
-    get("Type").onchange = render;
-    get("Add").onclick = () => {
-      const type = posts(data())[get("Type").value].type,
-        date = new Date(get("When").value),
-        text = get("Post").value.trim();
-      if (!text || !(date > Date.now()))
-        return msg("Enter copy and choose a future time.");
-      const dueAt = date.toISOString();
-      if (queue.some((q) => q.dueAt === dueAt || q.text === text))
-        return msg("That time or draft is already in this queue.");
-      const file =
-        get("Type").value === "3"
-          ? "dress-code.mp4"
-          : type === "text"
-            ? null
-            : type === "image"
-              ? "ad-" + (+get("Style").value + 1) + ".png"
-              : "motion.mp4";
-      queue.push({ type, text, dueAt, file });
-      showQueue();
-      msg("Draft saved in this tab. Nothing scheduled.");
-    };
-    get("Json").onclick = () => json(queue, "linkedin.json");
     switchTo("static");
     photo();
   }

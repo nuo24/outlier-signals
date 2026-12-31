@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The five-point test · Nathan Okolo</title>
+    <meta
+      property="og:title"
+      content="Which accounts disappear when your cutoff goes up five points?"
+    />
+    <meta
+      property="og:description"
+      content="A reproducible marketing engineering experiment across 45 company job boards. Inspect the roles that move."
+    />
+    <meta
+      property="og:image"
+      content="https://nuo24.github.io/outlier-signals/cutoff.png"
+    />
+    <link rel="icon" href="mark.svg" />
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(inter.woff2);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        padding: 30px clamp(18px, 5vw, 64px);
+        max-width: 1090px;
+        background: #f8f9f5;
+        color: #143029;
+        font:
+          16px/1.55 Inter,
+          Arial,
+          sans-serif;
+      }
+      header,
+      footer,
+      .bar,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer {
+        font-size: 13px;
+      }
+      header {
+        padding-bottom: 22px;
+        border-bottom: 1px solid #d8e0db;
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 64px);
+        line-height: 1.02;
+        max-width: 815px;
+        letter-spacing: -0.055em;
+        font-weight: 630;
+        margin: 24px 0 16px;
+      }
+      p {
+        max-width: 750px;
+        margin: 8px 0 18px;
+        color: #39534b;
+      }
+      a {
+        color: #076347;
+        text-underline-offset: 3px;
+      }
+      small,
+      .tag {
+        font:
+          600 12px/1.45 ui-monospace,
+          monospace;
+        letter-spacing: 0.06em;
+      }
+      .tag {
+        color: #0b7956;
+        margin-top: 32px;
+      }
+      section {
+        background: #0d2b24;
+        color: white;
+        padding: clamp(20px, 4vw, 38px);
+        border-radius: 18px;
+        margin: 28px 0;
+      }
+      section p {
+        color: #d3e7df;
+        margin-bottom: 0;
+      }
+      strong {
+        color: #bcff69;
+      }
+      output {
+        font-size: 26px;
+      }
+      button {
+        background: transparent;
+        color: white;
+        font: inherit;
+        border: 1px solid #92aea5;
+        border-radius: 7px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #21493d;
+      }
+      input {
+        width: 100%;
+        accent-color: #bcff69;
+        cursor: pointer;
+        margin: 22px 0;
+      }
+      .track {
+        display: grid;
+        gap: 5px;
+        grid-template-columns: repeat(17, 1fr);
+        margin: 12px 0 18px;
+      }
+      .track i {
+        background: #36554b;
+        border-radius: 3px;
+        height: 32px;
+      }
+      .track .yes {
+        background: #bcff69;
+      }
+      .track .cut {
+        background: repeating-linear-gradient(
+          135deg,
+          #fbad72,
+          #fbad72 4px,
+          #6e4e32 4px,
+          #6e4e32 7px
+        );
+      }
+      h2 {
+        letter-spacing: -0.03em;
+        font-size: 25px;
+        margin: 28px 0 8px;
+      }
+      details {
+        border-top: 1px solid #d7ded9;
+        padding: 13px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 590;
+      }
+      details p {
+        font-size: 14px;
+        margin: 8px 0 0;
+      }
+      footer {
+        border-top: 1px solid #d8e0db;
+        margin-top: 36px;
+        padding: 20px 0;
+      }
+      .muted {
+        font-size: 13px;
+        color: #567269;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>OUTLIER &nbsp; / &nbsp; FIELD NOTES</b
+      ><span>Nathan Okolo · Marketing engineering</span>
+    </header>
+    <div class="tag" id="date"></div>
+    <h1>Which accounts disappear when the cutoff moves?</h1>
+    <p>
+      I built a scoring rule to find companies hiring for AI search work. When I
+      raised the threshold from 70 to 75, seven companies fell off the review
+      list. All seven had a single relevant role. The job descriptions carried
+      the signal.
+    </p>
+    <section>
+      <div class="bar">
+        <label for="minimum"
+          >Minimum score &nbsp;
+          <output for="minimum" id="score"></output></label
+        ><button id="reset">Reset to 70</button>
+      </div>
+      <input id="minimum" type="range" min="40" max="100" step="5" value="75" />
+      <small>ORIGINAL · 70 POINTS</small>
+      <div id="before" class="track" aria-hidden="true"></div>
+      <small id="afterLabel"></small>
+      <div id="after" class="track" aria-hidden="true"></div>
+      <p id="count" aria-live="polite"></p>
+    </section>
+    <h2 id="change"></h2>
+    <div id="review"></div>
+    <h2>What the score misses</h2>
+    <p>
+      At 70 points, an AI search term (40), nearby ownership language (15) and
+      measurement language (15) qualify an account. To clear 75, this group
+      would also need an explicit AI search title or another distinct role. That
+      favors some hiring structures over others.
+    </p>
+    <p>
+      For example, Riveron described monthly reporting on AI search performance.
+      At 75, a reviewer would never see that evidence. I would keep those seven
+      cases in a separate review sample and have a marketer label them without
+      seeing the scores.
+    </p>
+    <p class="muted">
+      This measures changes in workload. No company has been confirmed as an
+      active buyer. The sample was selected deliberately. Customer, vendor and
+      agency holds apply first. Listings may expire. The slider leaves the
+      production queue unchanged.
+    </p>
+    <footer>
+      <span>Independent study · No affiliation with Profound</span
+      ><a href="./#method">Scoring method</a
+      ><a href="https://github.com/nuo24/outlier-signals/blob/main/signals.py"
+        >Inspect the code ↗</a
+      >
+    </footer>
+    <script src="cutoff-data.js"></script>
+    <script>
+      const by = (id) => document.getElementById(id),
+        data = window.SIGNALS,
+        eligible = data.accounts.filter(
+          (a) => a.roles.length && a.stage !== "Held",
+        ),
+        base = data.threshold;
+      by("date").textContent =
+        data.observed.slice(0, 10) +
+        "   /   " +
+        data.accounts.length +
+        " COMPANIES   /   " +
+        data.postings.toLocaleString("en-US") +
+        " POSTINGS";
+      function paint(el, t) {
+        el.replaceChildren();
+        el.style.gridTemplateColumns = "repeat(" + eligible.length + ",1fr)";
+        for (const a of eligible) {
+          const i = document.createElement("i");
+          i.className = a.score >= t ? "yes" : a.score >= base ? "cut" : "";
+          el.append(i);
+        }
+      }
+      function show() {
+        const t = Number(by("minimum").value),
+          delta = eligible.filter((a) => a.score >= base !== a.score >= t),
+          n = eligible.filter((a) => a.score >= t).length,
+          old = eligible.filter((a) => a.score >= base).length;
+        by("score").textContent = t;
+        by("afterLabel").textContent = "TEST · " + t + " POINTS";
+        paint(by("before"), base);
+        paint(by("after"), t);
+        by("count").textContent =
+          old +
+          " → " +
+          n +
+          " accounts for review. Each bar represents one of " +
+          eligible.length +
+          " eligible accounts. Green clears the cutoff. Stripes mark removals.";
+        by("change").textContent = delta.length
+          ? delta.length +
+            " " +
+            (t > base ? "removed" : "added") +
+            " at " +
+            t +
+            " points"
+          : "No change from the original review list";
+        const list = by("review");
+        list.replaceChildren();
+        for (const a of delta) {
+          const d = document.createElement("details"),
+            s = document.createElement("summary"),
+            desc = document.createElement("p"),
+            link = document.createElement("a"),
+            r = a.roles[0];
+          s.textContent = a.company + " · " + a.score + " points";
+          d.append(s);
+          link.href = r.url;
+          link.textContent = r.title + " ↗";
+          desc.append(link, document.createElement("br"), r.excerpt);
+          d.append(desc);
+          d.open = a.company === "Riveron";
+          list.append(d);
+        }
+      }
+      by("minimum").oninput = show;
+      by("reset").onclick = () => {
+        by("minimum").value = base;
+        show();
+      };
+      show();
+    </script>
+  </body>
+</html>

@@ -198,48 +198,7 @@
         "\nAn original adult host presents the concept, never posing as a customer. Handheld front camera, eye-level, daylight and slight natural movement. Deliver the hook verbatim within 3 seconds, pause for a close detail of the scene, cut back on the same eyeline and say the payoff. Keep voice and identity consistent across the cut. One quiet beat before end card. No music. Check each word against the approved lines.",
     };
   }
-  function posts(d) {
-    const a = d.hook.replace(/\n/g, " "),
-      b = d.payoff.replace(/\n/g, " ");
-    return [
-      {
-        type: "text",
-        text:
-          "How would you measure a creative test if the checkout happens on someone else’s site?\n\nFor " +
-          d.brand +
-          ", I’d tag each creative, track outbound clicks, then compare settled affiliate commission per visit where attribution is available. A click can tell me what got attention. It takes a sale to tell me what earned money.\n\nWhich event would you optimize for first?",
-      },
-      {
-        type: "image",
-        text:
-          "Would you stop scrolling for “" +
-          a +
-          "” or “" +
-          b +
-          "”?\n\nI drafted two ways into the same " +
-          d.brand +
-          " concept. I’d keep the image, audience and destination fixed and change only the first line. My first check would be outbound clicks per 1,000 impressions.\n\nWhich line would you lead with, and why?\n\nAI-assisted concept art.",
-      },
-      {
-        type: "video",
-        text:
-          "I gave myself one constraint for this " +
-          d.brand +
-          " ad. The joke had to land with the sound off.\n\nThe setup is " +
-          d.subject +
-          ". The first line reads “" +
-          a +
-          "” and the reveal is “" +
-          b +
-          "”\n\nI built a template in OUTLIER Creative so I can change the hook without rebuilding the whole edit. Where would you cut the first two seconds?\n\nAI-assisted concept video.",
-      },
-      {
-        type: "video",
-        text: "The most useful part of this AI ad cost zero generation credits.\n\nI generated a 10-second rooftop scene for N8 Finds. Then I added the captions, brand and final frame separately in code. I can now change the CTA without paying to render the scene again.\n\nMy next test would keep the footage identical and change just the end card. I’d compare clicks per 1,000 impressions, then check affiliate commission per visit before picking a winner.\n\nWould you end on the joke or give the brand two seconds of its own?\n\nAI animation and dialogue generated with Higgsfield.",
-      },
-    ];
-  }
-  const api = { choices, base, draw, prompts, posts };
+  const api = { choices, base, draw, prompts };
   if (typeof module === "object") module.exports = api;
   else root.OutlierCreative = api;
 })(globalThis);

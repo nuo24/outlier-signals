@@ -4,13 +4,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   { spawn } = require("node:child_process"),
   { once } = require("node:events");
-const {
-  base,
-  draw,
-  choices,
-  posts,
-  prompts,
-} = require("./docs/creative/engine");
+const { base, draw, choices, prompts } = require("./docs/creative/engine");
 const folder = process.argv[2] || "private/creative";
 const custom = process.argv[3]
   ? JSON.parse(fs.readFileSync(process.argv[3], "utf8"))
@@ -33,16 +27,6 @@ async function render() {
   save(
     "brief.json",
     JSON.stringify({ ...data, prompts: prompts(data) }, null, 2),
-  );
-  save(
-    "linkedin.json",
-    JSON.stringify(
-      posts(data)
-        .slice(0, 3)
-        .map((p, i) => ({ ...p, file: [null, "ad-1.png", "motion.mp4"][i] })),
-      null,
-      2,
-    ),
   );
   const fps = 24;
   const ff = spawn(

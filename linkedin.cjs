@@ -4,16 +4,42 @@ const fs = require("node:fs"),
   { createHash } = require("node:crypto");
 const { parseArgs } = require("node:util");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
+// Known demo media are ineligible even if copied under a different filename.
+const excludedAssets = new Set([
+  "00a1a6baea626b78c0b49e25c6949ba01d49d5b5a057782f1397ddc1da1e2708",
+  "1ebc01395b8d260c72fd46e741d662952d4ded7f96c8839035a24c88d08e7975",
+  "2330610a5e5db9d66accdc1a0b737dd8e54fe53736d4026ffae1b51cd9bbb9a4",
+  "3d78370e425c9698e4041bd07b05b40b0a773831eaff2db3b48fbef11ac94439",
+  "3ece98a373d79f4ec32a7c58acfc502529bec84a6a935f954c99782f755bd567",
+  "500d848e488a7bf453e9907b75024538949eac91854d21c8e15a1bb116a73a8d",
+  "87d68ccd4d5713e1574ffe21c5b1894e1a7c32926c04f38f814831675bbb9d1e",
+  "8cf937ed6084783a14cc41e450cdc538e2eddc9ca5c5eb42fda2f693939e23cb",
+  "a92b01f1f573fc0362f12b5e604eb97a08a3b8ce989983ee202a8fe3be67ffef",
+  "b312480e2e7444911d01b03254b549e3ad362cc113240584f4fed6e8093a39e8",
+  "cebd7a422dcd4a358b540af77c09ff3e843457a298640c0839a8b6aaafcd4070",
+  "de2e5b94f9ad5c761ecc6db4cb8b0cf565733ced0dd66ba79bcb8bfaf221bc55",
+  "ef9a170d5c7aa85a3bfcac192bd7261045cb955bd72154140f1bc2369db6f8ca",
+]);
 function prepare(file, channel, now = Date.now()) {
   const drafts = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!Array.isArray(drafts) || !drafts.length || drafts.length > 10)
     throw Error("Choose 1 to 10 drafts.");
   const times = new Set(),
     seen = new Set();
-  return drafts.map(({ text, type, dueAt, file: name }, i) => {
+  return drafts.map(({ lane, text, type, dueAt, file: name }, i) => {
     const fail = (message) => {
       throw Error("Draft " + (i + 1) + " · " + message);
     };
+    const blocked =
+      /(?:n8|nate|neat)[\W_]*finds|dress-code\.mp4|rooftop-take|find-your-fit|outlier-signals\/creative\/|#creative\b/i;
+    if (
+      lane !== "marketing-engineering" ||
+      blocked.test(text) ||
+      blocked.test(name) ||
+      blocked.test(file) ||
+      /^(ad-\d+b?|story|motion|vote|rooftop|poster)\./i.test(name)
+    )
+      fail("Only professional marketing engineering drafts are allowed.");
     if (
       typeof text !== "string" ||
       !text.trim() ||
@@ -50,6 +76,8 @@ function prepare(file, channel, now = Date.now()) {
       )
         fail("Invalid or oversized attachment.");
       bytes = fs.readFileSync(src);
+      if (excludedAssets.has(sha(bytes)))
+        fail("Creative assets are excluded from professional posts.");
       const header = bytes.subarray(0, 12).toString("hex");
       const matches = /\.png$/i.test(name)
         ? header.startsWith("89504e470d0a1a0a")
