@@ -17,7 +17,9 @@ NAMES = {"a": "Ashby", "g": "Greenhouse", "l": "Lever"}
 
 
 def clean(s):
-    return " ".join(html.unescape(re.sub("<[^>]*>", " ", html.unescape(s or ""))).split())
+    return " ".join(
+        html.unescape(re.sub("<[^>]*>", " ", html.unescape(s or ""))).split()
+    )
 
 
 def parse(ats, data):
@@ -35,9 +37,13 @@ def parse(ats, data):
             body = row.get("content")
         else:
             url, title = row["hostedUrl"], row["text"]
-            body = " ".join([row.get("descriptionPlain") or "",
-                             *(x["content"] for x in row.get("lists", [])),
-                             row.get("additionalPlain") or ""])
+            body = " ".join(
+                [
+                    row.get("descriptionPlain") or "",
+                    *(x["content"] for x in row.get("lists", [])),
+                    row.get("additionalPlain") or "",
+                ]
+            )
         parsed = urlsplit(url)
         if parsed.scheme != "https" or not parsed.hostname or parsed.username:
             raise ValueError("Invalid posting link")
@@ -47,9 +53,21 @@ def parse(ats, data):
 def fetch(row):
     url = ENDPOINT[row["ats"]].format(quote(row["board"], safe=""))
     try:
-        raw = subprocess.run(["curl", "-q", "-fsS", "--compressed", "--max-time", "25",
-                              "--max-filesize", "30000000", url],
-                             capture_output=True, check=True).stdout
+        raw = subprocess.run(
+            [
+                "curl",
+                "-q",
+                "-fsS",
+                "--compressed",
+                "--max-time",
+                "25",
+                "--max-filesize",
+                "30000000",
+                url,
+            ],
+            capture_output=True,
+            check=True,
+        ).stdout
         return row, list(parse(row["ats"], json.loads(raw))), None
     except (KeyError, ValueError, TypeError, subprocess.CalledProcessError) as exc:
         return row, [], str(exc)[:160]
@@ -60,13 +78,15 @@ def collect(path):
         rows = list(csv.DictReader(f))
     if not rows or len({r["domain"].lower() for r in rows}) != len(rows):
         raise ValueError("Each company domain must occur once")
+
     def channel(ats):
         out = []
         for row in rows:
             if row["ats"] == ats:
                 out.append(fetch(row))
-                time.sleep(.35)
+                time.sleep(0.35)
         return out
+
     if any(row["ats"] not in NAMES for row in rows):
         raise ValueError("Use a, g or l for supported feeds")
     with ThreadPoolExecutor(3) as pool:

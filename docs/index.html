@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OUTLIER Signals · AI search hiring intelligence</title>
+    <meta
+      name="description"
+      content="Nathan Okolo’s independent Profound case study. Explore the hiring evidence behind 15 accounts worth reviewing for AI search."
+    />
+    <meta
+      property="og:title"
+      content="OUTLIER Signals · Which teams are investing in AI search?"
+    />
+    <meta
+      property="og:description"
+      content="An independent GTM engineering project by Nathan Okolo. From 3,656 public postings to 15 accounts for review."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://nuo24.github.io/outlier-signals/cover.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:url"
+      content="https://nuo24.github.io/outlier-signals/"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data.js"></script>
+    <script defer src="export.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <nav class="wrap">
+          <a class="logo" href="./"
+            ><img width="31" height="31" src="mark.svg" alt="" />OUTLIER
+            <span>Signals</span></a
+          >
+          <div class="navlinks">
+            <a href="#explorer">Explorer</a><a href="#study">Case study</a
+            ><a href="#method">Method</a>
+          </div>
+          <a
+            class="git"
+            href="https://github.com/nuo24/outlier-signals"
+            target="_blank"
+            rel="noopener"
+            >GitHub <i data-i="arrow"></i
+          ></a>
+        </nav>
+      </div>
+      <div class="wrap hero">
+        <div class="over"><b></b> INDEPENDENT STUDY &nbsp;/&nbsp; PROFOUND</div>
+        <h1>AI search hiring signals</h1>
+        <p>Which companies are hiring to shape how AI answers describe them?</p>
+        <div class="stats" id="stats"></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="explorer">
+        <section class="tools">
+          <div>
+            <h2>Account explorer</h2>
+            <span id="date"></span>
+          </div>
+          <div class="actions">
+            <button id="tour"><i data-i="play"></i> Quick tour</button
+            ><button class="dark" id="save">
+              <i data-i="down"></i> Export CSV
+            </button>
+          </div>
+        </section>
+        <div id="guide" hidden></div>
+        <div class="panes">
+          <section class="panel">
+            <div id="tabs" aria-label="Account filters"></div>
+            <div class="search">
+              <label
+                ><i data-i="find"></i
+                ><input
+                  type="search"
+                  id="query"
+                  aria-label="Search accounts, domains and roles"
+                  placeholder="Search company or role"
+              /></label>
+              <select id="source" aria-label="Source">
+                <option value="">All sources</option>
+                <option>Ashby</option>
+                <option>Greenhouse</option>
+                <option>Lever</option>
+              </select>
+            </div>
+            <div class="cols titles">
+              <button id="sortName">Company</button
+              ><span>Top hiring signal</span
+              ><button id="sortScore">Score ↓</button>
+            </div>
+            <div id="list"></div>
+            <div id="paging"></div>
+          </section>
+          <aside
+            class="panel"
+            id="detail"
+            tabindex="-1"
+            aria-label="Account brief"
+          ></aside>
+        </div>
+      </div>
+      <article id="study" hidden></article>
+      <article id="method" hidden></article>
+      <noscript
+        >This interactive snapshot requires JavaScript. Read the case study in
+        the GitHub repository.</noscript
+      >
+    </main>
+    <footer class="wrap">
+      <span
+        >Built by
+        <a href="https://github.com/nuo24">Nathan Okolo</a> &nbsp;·&nbsp;
+        Independent portfolio project. No affiliation with Profound.</span
+      ><a href="#method">Sources &amp; scoring ↗</a>
+    </footer>
+    <dialog id="exportBox">
+      <form method="dialog">
+        <button aria-label="Close" class="close">✕</button>
+      </form>
+      <h2>Export account research</h2>
+      <p id="total"></p>
+      <label
+        >CSV format<select id="format">
+          <option value="clay">Clay · Research table</option>
+          <option value="hubspot">HubSpot · Company mapping</option>
+        </select></label
+      >
+      <div id="mapping"></div>
+      <p>
+        Company data only. Verify each domain, current relationship and live
+        posting before import. Nothing is sent to your CRM.
+      </p>
+      <button class="dark" id="download">Download CSV</button>
+    </dialog>
+    <div id="message" role="status"></div>
+  </body>
+</html>
