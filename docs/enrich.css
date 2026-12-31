@@ -1,0 +1,150 @@
+#batchInfo,
+.trace,
+.fine,
+#batchFoot {
+  font-size: 12px;
+  color: var(--muted);
+}
+#batchInfo {
+  font-family: var(--mono);
+}
+#batchNotice {
+  margin: 0 0 15px;
+  padding: 12px;
+  background: #ebf5df;
+  border-radius: 10px;
+}
+#batchNotice a,
+.fine a {
+  color: var(--green);
+  font-weight: 600;
+}
+#routes {
+  display: flex;
+  gap: 22px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--rule);
+}
+#routes button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 14px 0;
+}
+#routes button[aria-pressed="true"] {
+  color: var(--green);
+  box-shadow: inset 0 -2px var(--green);
+}
+#routes b {
+  font: 12px var(--mono);
+  background: #edf2ec;
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+#routes button[aria-pressed="true"] b {
+  background: #dff5d4;
+}
+#enrich .cols {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 82px;
+}
+#enrich .cols > :last-child {
+  justify-self: end;
+}
+#queue {
+  overflow: auto;
+  max-height: 548px;
+  overscroll-behavior: auto;
+}
+#batchFoot {
+  padding: 14px 18px;
+}
+#record {
+  overflow-wrap: anywhere;
+  scroll-margin-top: 12px;
+}
+#record .warning {
+  background: #fffaee;
+  border-color: #f6e8c8;
+}
+.warning .eyebrow {
+  color: #805107;
+}
+.trace {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.enrichLink {
+  color: var(--green);
+  background: #f0f9ef;
+}
+.fine {
+  margin: 14px 0;
+}
+#loadBox {
+  width: min(530px, 94vw);
+  overflow: auto;
+  max-height: 92vh;
+}
+#inputList {
+  resize: vertical;
+  width: 100%;
+  font: 13px/1.65 var(--mono);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #bdcfc4;
+}
+#inputError {
+  display: block;
+  margin: 8px 0 14px;
+  color: #854912;
+}
+@media (max-width: 900px) {
+  #record {
+    position: static;
+  }
+  .navlinks {
+    gap: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .navlinks {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .navlinks a {
+    font-size: 12px;
+  }
+  #routes {
+    gap: 16px;
+    padding: 0 12px;
+  }
+  #enrich .cols {
+    grid-template-columns: minmax(0, 1fr) 80px;
+  }
+  #enrich .row .badge {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  #enrich .titles {
+    display: none;
+  }
+  #batchFoot {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  #batchFoot button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  #enrich .actions button {
+    white-space: nowrap;
+  }
+  #enrich .tools > div:first-child {
+    display: block;
+  }
+  #loadBox {
+    padding: 16px;
+  }
+}

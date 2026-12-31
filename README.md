@@ -1,10 +1,10 @@
 [![OUTLIER Signals, an independent Profound field study by Nathan Okolo](docs/cover.png)](https://nuo24.github.io/outlier-signals/)
 
-# OUTLIER Signals
+# OUTLIER Signals + Enrich
 
 **Which marketing teams are hiring to improve visibility in AI answers?** I built a research workflow that converts public job postings into an account list a go-to-market team can inspect before acting. This is an independent study of a use case for [Profound](https://www.tryprofound.com/features). I have no affiliation with Profound or access to its customer data.
 
-**[Open the explorer](https://nuo24.github.io/outlier-signals/) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
+**[Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
 
 ## The result
 
@@ -22,6 +22,45 @@ I selected 45 companies across software, finance, commerce and services, includi
 | Priority accounts for research | **15** |
 
 The resulting review list was **46% smaller** than the broad keyword list, calculated as (28 − 15) / 28. This is a reduction in review volume. Precision, time saved, pipeline and revenue remain unmeasured. The Held tab shows ten companies because it also includes three without matching roles.
+
+## OUTLIER Enrich
+
+[Open the free enrichment tool](https://nuo24.github.io/outlier-signals/#enrich) and choose **Hold → Brex**. The hiring evidence is strong, but the acquisition by Capital One creates a risk of assigning the company to the wrong team. The record links to both the role and the acquisition announcement so a reviewer can decide who owns it.
+
+| Result from the priority list | Accounts |
+| --- | ---: |
+| Matched to a product category with a dated company source | 15 |
+| Held for ownership, brand or alias checks | 4 |
+| Available for CRM review | 11 |
+
+The four checks concern Brex and Capital One, Inspira’s admissions brand and its parent group, Showpad and Bigtincan, and StackAI’s domains and Asana. **Review** still requires a live job check and a CRM lookup. These counts describe research decisions. They establish neither buyer intent nor sales opportunities.
+
+### Try your own data
+
+Choose **Paste CSV → Try sample data → Enrich list**. Seven illustrative rows become six domains. Two can go to review. The sample CRM statuses are fictional. Reset restores the published cohort.
+
+- Paste up to 500 rows and 250,000 characters. Each field allows 500 characters. Include `domain` and optionally `company`, `product_category` and `crm_status`. Use only company information. The page processes the input in memory. Reset or reload clears the active list.
+- The [matching engine](docs/enrich-core.js) strips URL paths and ordinary www prefixes. It keeps distinct subdomains separate and groups identical hosts before making decisions. The first nonblank input wins for each field. Signals supplies missing names and the [research catalog](docs/research.js) supplies missing product categories. Segment preference changes display order independently of hiring evidence.
+- A conflicting duplicate, any CRM status other than blank or `prospect`, missing research, a relationship flag or a non-priority Signals result blocks handoff. Unknown domains stay visible on hold. Coverage is limited to the 45 snapshot domains and 15 reviewed categories. No paid providers, live web lookup, contact discovery or remote storage are involved.
+- **Export audit** keeps the filtered evidence and reasons, including holds. **Export for review** offers Clay or HubSpot mapping. A pasted list limits exports from both tabs until reset or reload. Keep exported files private.
+
+### Run a batch offline
+
+The browser and [command line](enrich.js) share the matching and CSV logic. Node 20+ is sufficient. Output goes to standard output and counts go to standard error.
+
+```sh
+mkdir -p private
+node enrich.js > private/audit.csv
+node enrich.js --format hubspot > private/companies.csv
+# Optional, after supplying your own CSV and running the Signals refresh below
+node enrich.js --input private/input.csv --signals private/data.js --segment Software --format clay > private/review.csv
+```
+
+To expand coverage, add boards to a private copy of [the watchlist](accounts.csv), run `python3 signals.py --watchlist private/accounts.csv` and supply `--research private/catalog.json` with your complete reviewed array. Use the fields in [research.js](docs/research.js), omitting the assignment and final semicolon for plain JSON. Include one row per domain with a product category, source URL and UTC review date. Record the related company, reason and relationship source whenever a match needs verification. The command reads JSON as data and never executes supplied files.
+
+### Adapted from Graphed
+
+I adapted the domain rules from [TAM Database](https://github.com/graphed-inc/marketing-skills/blob/1bc7bcd3dfbf6a02d6b5fa940589fe02b3eb5750/skills/tam-database/app/packages/core/src/tam/normalize.ts). [Enrichment Tables](https://github.com/graphed-inc/marketing-skills/blob/1bc7bcd3dfbf6a02d6b5fa940589fe02b3eb5750/skills/enrichment-tables/SKILL.md) informed the fill-missing workflow. [TAM Map](https://github.com/graphed-inc/marketing-skills/blob/1bc7bcd3dfbf6a02d6b5fa940589fe02b3eb5750/skills/tam-map/app/lib/score.mjs) informed the separation of market fit from signal strength. OUTLIER uses a local catalog, explicit segment preference and its own hiring score. The [Graphed MIT license](third_party/graphed/LICENSE) is included. No Graphed account or credentials are required.
 
 ## Inspect the decisions
 
@@ -65,7 +104,7 @@ Open `docs/index.html` directly, or serve only the static directory. No API keys
 
 ```sh
 python3 -m unittest
-node --test tests/export.test.js
+node --test tests/*.test.js
 python3 -m http.server 8080 --bind 127.0.0.1 -d docs
 ```
 
@@ -81,7 +120,7 @@ The default output is `private/data.js`. The collector requests the public feeds
 
 ### Handoff and measurement
 
-[CSV export](docs/export.js) includes only priority accounts across all filtered pages. In [Clay](https://university.clay.com/docs/csv-import-overview), review sources before enabling paid enrichment. In [HubSpot](https://developers.hubspot.com/docs/api-reference/latest/crm/understanding-the-crm), check domain matches and map or skip custom properties. No automatic upload or outreach occurs. Suggested owners are job functions, not identified individuals.
+[CSV export](docs/export.js) includes priority accounts that also pass Enrich checks across all filtered pages. In [Clay](https://university.clay.com/docs/csv-import-overview), review sources before enabling paid enrichment. In [HubSpot](https://developers.hubspot.com/docs/api-reference/latest/crm/understanding-the-crm), check domain matches and map or skip custom properties. No automatic upload or outreach occurs. Suggested owners are job functions, not identified individuals.
 
 For a small visibility audit, run the same three neutral questions across three answer engines in a consistent market. The [worksheet](docs/pilot.csv) is blank. Record time, market, model version, an evidence reference and two separate binary observations. Use 1 or 0 for a Reducto mention and a direct citation of reducto.ai. Leave all six fields blank for an untested combination. Keep evidence private.
 

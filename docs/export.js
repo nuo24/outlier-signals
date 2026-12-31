@@ -47,7 +47,10 @@ const csvCell = (x) => {
     '"' + (/^\s*[=+\-@]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"'
   );
 };
-function csv(rows, format, date) {
+const engine =
+  typeof module !== "undefined" ? require("./enrich-core.js") : Enrich;
+function csv(rows, format, date, batch) {
+  const byAccount = new Map(batch.map((r) => [r.account, r]));
   const hub = format === "hubspot",
     head = hub
       ? [
@@ -70,25 +73,90 @@ function csv(rows, format, date) {
           "Suggested prompt",
           "Next check",
         ];
-  const values = rows
-    .filter((a) => a.stage === "Priority")
-    .map((a) =>
-      hub
-        ? [a.company, a.domain, a.score, a.roles[0].url, date]
-        : [
-            a.company,
-            a.domain,
-            a.score,
-            a.segment,
-            a.roles[0].url,
-            a.roles[0].title,
-            a.source,
-            date,
-            owner(a),
-            promptFor(a),
-            a.reason,
-          ],
-    );
+  head.push(
+    "OUTLIER category",
+    "Category source",
+    "Category URL",
+    "Reviewed UTC",
+  );
+  const values = engine.handoff(rows, batch).map((a) => {
+    const r = byAccount.get(a);
+    const fields = hub
+      ? [r.company, a.domain, a.score, a.roles[0].url, date]
+      : [
+          r.company,
+          a.domain,
+          a.score,
+          a.segment,
+          a.roles[0].url,
+          a.roles[0].title,
+          a.source,
+          date,
+          owner(a),
+          promptFor(a),
+          a.reason,
+        ];
+    return [
+      ...fields,
+      r.category,
+      r.source,
+      r.source === "Research" ? r.ref.product_source : "",
+      r.source === "Research" ? r.ref.reviewed_utc : "",
+    ];
+  });
   return [head, ...values].map((r) => r.map(csvCell).join(",")).join("\r\n");
 }
-if (typeof module !== "undefined") module.exports = { csv, csvCell };
+function auditCsv(rows, date) {
+  const header = [
+    "Domain",
+    "Company",
+    "Name source",
+    "Category",
+    "Category source",
+    "Category URL",
+    "Reviewed UTC",
+    "Related record",
+    "Relationship URL",
+    "CRM status",
+    "Input rows",
+    "Segment",
+    "Signals stage",
+    "Score",
+    "Job URL",
+    "Observed UTC",
+    "Decision",
+    "Reasons",
+    "Proposed owner",
+    "Proposed test",
+  ];
+  const values = rows.map((r) => {
+    const a = r.account,
+      ref = r.ref;
+    return [
+      r.key,
+      r.company,
+      r.nameSource,
+      r.category,
+      r.source,
+      r.source === "Research" ? ref.product_source : "",
+      ref?.reviewed_utc,
+      ref?.related_record,
+      ref?.relationship_source,
+      r.crm,
+      r.count,
+      a?.segment,
+      a?.stage,
+      a?.score,
+      a?.roles[0]?.url,
+      a ? date : "",
+      r.route,
+      r.reasons.join(" | "),
+      a?.stage === "Priority" ? owner(a) : "",
+      a?.stage === "Priority" ? promptFor(a) : "",
+    ];
+  });
+  return [header, ...values]
+    .map((row) => row.map((x) => csvCell(x ?? "")).join(","))
+    .join("\r\n");
+}
+if (typeof module !== "undefined") module.exports = { csv, csvCell, auditCsv };

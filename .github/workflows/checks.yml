@@ -14,5 +14,5 @@ jobs:
         with:
           node-version: '22'
       - run: python3 -m unittest
-      - run: node --check docs/app.js && node --test tests/export.test.js
+      - run: node --check docs/app.js && node --check docs/enrich.js && node --test tests/*.test.js
       - run: python3 pilot.py docs/pilot.csv

@@ -31,8 +31,12 @@
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="data.js"></script>
+    <link rel="stylesheet" href="enrich.css" />
+    <script defer src="research.js"></script>
+    <script defer src="enrich-core.js"></script>
     <script defer src="export.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="enrich.js"></script>
   </head>
   <body>
     <header>
@@ -43,8 +47,8 @@
             <span>Signals</span></a
           >
           <div class="navlinks">
-            <a href="#explorer">Explorer</a><a href="#study">Case study</a
-            ><a href="#method">Method</a>
+            <a href="#explorer">Explorer</a><a href="#enrich">Enrich</a
+            ><a href="#study">Case study</a><a href="#method">Method</a>
           </div>
           <a
             class="git"
@@ -76,6 +80,10 @@
             </button>
           </div>
         </section>
+        <div id="batchNotice" hidden>
+          Enrich is limiting exports to the current local list.
+          <a href="#enrich">Manage list →</a>
+        </div>
         <div id="guide" hidden></div>
         <div class="panes">
           <section class="panel">
@@ -112,6 +120,87 @@
           ></aside>
         </div>
       </div>
+      <section id="enrich" hidden>
+        <div class="tools">
+          <div>
+            <h2>Account enrichment</h2>
+            <span id="batchInfo"></span>
+          </div>
+          <div class="actions">
+            <button id="restore" hidden>Reset</button
+            ><button id="importList">Paste CSV</button
+            ><button id="audit" class="dark">
+              <i data-i="down"></i> Export audit
+            </button>
+          </div>
+        </div>
+        <div class="panes">
+          <section class="panel">
+            <div id="routes" aria-label="Review filters"></div>
+            <div class="search">
+              <label
+                ><i data-i="find"></i
+                ><input
+                  id="lookup"
+                  type="search"
+                  aria-label="Search accounts and categories"
+                  placeholder="Search records"
+              /></label>
+              <select id="fit" aria-label="Prioritize a segment"></select>
+            </div>
+            <div class="cols titles">
+              <span>Company</span><span>Product category</span
+              ><span>Decision</span>
+            </div>
+            <div id="queue"></div>
+            <div id="batchFoot" class="line">
+              <span id="queueSize" aria-live="polite"></span
+              ><button id="reviewExport">Export for review</button>
+            </div>
+          </section>
+          <aside
+            id="record"
+            class="panel"
+            aria-label="Enriched company record"
+            tabindex="-1"
+          ></aside>
+        </div>
+        <p class="fine">
+          The audit includes holds and reasons. Clay and HubSpot files include
+          review rows only. Confirm CRM ownership before import.
+          <a href="#method">How matching works →</a>
+        </p>
+      </section>
+      <dialog id="loadBox">
+        <form method="dialog">
+          <button class="close" aria-label="Close">✕</button>
+        </form>
+        <h2>Match your companies</h2>
+        <p>
+          Paste up to 500 company rows to match against 45 Signals domains and
+          15 researched categories. Your list stays in this tab and limits both
+          tools’ exports until reset or reload.
+        </p>
+        <p>
+          Include <code>domain</code>. Optional columns are
+          <code>company</code>, <code>product_category</code> and
+          <code>crm_status</code>. Any status except blank or prospect puts the
+          account on hold.
+        </p>
+        <textarea
+          id="inputList"
+          aria-label="Company CSV"
+          placeholder="domain,company&#10;reducto.ai,Reducto"
+          spellcheck="false"
+          autocomplete="off"
+          rows="7"
+        ></textarea>
+        <small id="inputError" role="alert"></small>
+        <div class="line">
+          <button id="example">Try sample data</button
+          ><button id="matchList" class="dark">Enrich list</button>
+        </div>
+      </dialog>
       <article id="study" hidden></article>
       <article id="method" hidden></article>
       <noscript

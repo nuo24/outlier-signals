@@ -37,6 +37,8 @@ const stamp = new Date(data.observed).toLocaleDateString("en-US", {
 });
 const signal = accounts.filter((a) => a.roles.length),
   eligible = (a) => a.stage === "Priority";
+const defaultBatch = Enrich.build(accounts, window.RESEARCH);
+let batch = defaultBatch;
 const held = signal.filter((a) => a.stage === "Held");
 const sum = (k) => accounts.reduce((n, a) => n + k(a), 0);
 const broad = sum((a) => Number(a.broad)),
@@ -138,8 +140,8 @@ function render() {
     '<div class="blank">No matching accounts. <button data-reset>Clear filters</button></div>';
   $("paging").innerHTML =
     `<span>${visible.length ? page * rows + 1 : 0}–${page * rows + subset.length} of ${visible.length} accounts</span><div class="actions"><button data-page="-1" ${page ? "" : "disabled"}>Previous</button><button data-page="1" ${(page + 1) * rows >= visible.length ? "disabled" : ""}>Next</button></div>`;
-  $("save").disabled = !visible.some(eligible);
-  $("save").title = "Export priority accounts in this view";
+  $("save").disabled = !Enrich.handoff(visible, batch).length;
+  $("save").title = "Export accounts marked Review in Enrich";
   detail();
 }
 function reset(f = "Priority") {
@@ -207,6 +209,7 @@ function detail() {
     }
     ${a.collapsed ? `<p>${a.collapsed} repeat or near-duplicate posting${a.collapsed === 1 ? "" : "s"} merged.</p>` : ""}</div>
     ${eligible(a) ? `<div class="section ask"><div class="eyebrow">Proposed Profound test</div><p><strong>“${esc(promptFor(a))}”</strong></p><p>${esc(hypothesis(a))}</p><p>Suggested owner · <b>${esc(owner(a))}</b></p></div>` : ""}
+    ${batch.some((r) => r.account === a) ? `<button class="copy enrichLink" data-enrich="${esc(a.domain)}">Enrich · ${batch.find((r) => r.account === a).route} →</button>` : ""}
     <button class="copy" id="copy">${icon("copy")} Copy brief</button><button class="copy back" id="back">↑ Back to accounts</button>`;
 }
 function showDetail() {
@@ -278,25 +281,31 @@ $("sortScore").onclick = () => {
 $("format").onchange = () => {
   $("mapping").textContent =
     $("format").value === "hubspot"
-      ? "Match by company domain name. Map the three OUTLIER columns to custom properties or skip them. Check existing companies before import."
+      ? "Match by company domain name. Map the additional research columns to custom properties or skip them. Check existing companies before import."
       : "Import as a new Clay table. Match on Domain and review sources before enabling any paid enrichment.";
 };
-$("save").onclick = () => {
+let exportRows = [];
+function openExport(list) {
+  exportRows = Enrich.handoff(list, batch);
   $("total").textContent =
-    visible.filter(eligible).length +
-    " priority accounts across all filtered pages. Held, watch and unmatched accounts are excluded.";
+    exportRows.length +
+    " accounts marked Review in Enrich. Holds and records outside the active batch are excluded.";
   $("format").onchange();
   $("exportBox").showModal();
-};
-$("download").onclick = () => {
-  const f = $("format").value,
-    a = document.createElement("a");
+}
+$("save").onclick = () => openExport(visible);
+function saveFile(text, f) {
+  const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([csv(visible, f, date)], { type: "text/csv;charset=utf-8" }),
+    new Blob([text], { type: "text/csv;charset=utf-8" }),
   );
   a.download = "outlier-" + f + "-" + date + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+$("download").onclick = () => {
+  const f = $("format").value;
+  saveFile(csv(exportRows, f, date, batch), f);
   $("exportBox").close();
 };
 const steps = [
@@ -376,6 +385,8 @@ ${bars([
   ["Priority review", counts.Priority || 0],
 ])}
 <p>${duplicates + distinct} matching postings became ${distinct} distinct role records after deduplication. ${held.length} of the ${signal.length} companies with direct evidence were held for a relationship or agency check. ${counts.Watch || 0} fell below the review threshold. The final list contains ${Math.round(100 * (1 - (counts.Priority || 0) / Math.max(broad, 1)))}% fewer accounts than the broad keyword list. This measures review volume. No conversion lift or time savings have been measured.</p>
+<h3>What happened after scoring?</h3>
+<p><a href="#enrich">OUTLIER Enrich</a> matched all 15 priority domains to product research. Four needed another check. For example, the hiring signal belongs to Brex, but the Capital One acquisition raises an account ownership question. That leaves 11 companies for CRM review.</p>
 <h3>Three decisions from the December 31 pilot</h3>
 <p><strong>Reducto · Review.</strong> A dedicated search hire and a content role both reference AI discovery. Start with a question about parsing complex tables. Compare which developer docs, review sites and vendors get cited.</p>
 <p><strong>DoorDash · Hold.</strong> A role names Profound among several platforms. That warrants checking the CRM before any outreach. It does not establish a customer relationship.</p>
@@ -400,7 +411,10 @@ ${data.rules.map(([name, n]) => `<div class="line"><span>${esc(name)}</span><b>+
 <label class="line" for="threshold">Minimum score <b id="thresholdVal"></b></label>
 <input type="range" min="40" max="100" step="5" value="${data.threshold}" id="threshold">
 <p id="simulation" aria-live="polite"></p><p>This simulation leaves the published queue and export unchanged.</p>
-<h3>4. Trace the snapshot</h3>
+<h3>4. Enrich and check ownership</h3>
+<p>Enrich matches normalized domains exactly, keeps the first supplied value and fills gaps from the reviewed catalog and Signals. The segment selector ranks a preferred market first, then sorts by hiring evidence. It never changes a score. A missing reference, a non-priority signal, conflicting duplicates, a CRM restriction or a flagged relationship blocks handoff. Review still requires checking live sources and the CRM.</p>
+<p>Adapted from <a href="https://github.com/graphed-inc/marketing-skills/tree/main/skills">Graphed’s MIT-licensed skills</a>. All matching happens locally. The audit contains every filtered decision, including any company data you entered.</p>
+<h3>5. Trace the snapshot</h3>
 <p>Captured ${date} UTC. Each board runs through a read-only adapter. A failed request is logged separately. The snapshot includes no personal contacts or sales activity.</p>
 ${["Ashby", "Greenhouse", "Lever"].map((src) => `<div class="line"><span>${src} · ${accounts.filter((a) => a.source === src && a.stage !== "Unavailable").length} boards read</span><b>${sum((a) => (a.source === src ? a.count : 0))} jobs</b></div>`).join("")}
 <p>Sources &nbsp; <a href="https://developers.ashbyhq.com/docs/public-job-posting-api">Ashby</a> · <a href="https://developers.greenhouse.io/job-board.html">Greenhouse</a> · <a href="https://github.com/lever/postings-api">Lever</a> · <a href="https://www.tryprofound.com/customers">Customer stories</a> · <a href="https://github.com/nuo24/outlier-signals/blob/main/accounts.csv">Watchlist</a></p>
@@ -419,10 +433,10 @@ $("threshold").oninput = () => {
 };
 $("threshold").oninput();
 function navigate() {
-  const active = ["study", "method"].includes(location.hash.slice(1))
+  const active = ["enrich", "study", "method"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "explorer";
-  for (const id of ["explorer", "study", "method"])
+  for (const id of ["explorer", "enrich", "study", "method"])
     $(id).hidden = id !== active;
   document
     .querySelectorAll(".navlinks a")
