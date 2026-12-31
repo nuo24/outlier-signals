@@ -162,6 +162,11 @@ const Live = (() => {
                 ")"
               : "",
             city: first("P159")?.id,
+            chiefs: claims("P169")
+              .filter((c) => !c.qualifiers?.P582)
+              .map((c) => val(c)?.id)
+              .filter((x) => /^Q\d+$/.test(x))
+              .slice(0, 2),
             industry: first("P452")?.id,
             country: first("P17")?.id,
           }))
@@ -270,7 +275,7 @@ const Live = (() => {
           );
           if (matches.length !== 1) return;
           const x = matches[0],
-            ids = [x.city, x.country, x.industry].filter((s) =>
+            ids = [x.city, x.country, x.industry, ...x.chiefs].filter((s) =>
               /^Q\d+$/.test(s),
             );
           if (ids.length) {
@@ -291,6 +296,9 @@ const Live = (() => {
               ...new Set([label(x.city), label(x.country)].filter(Boolean)),
             ].join(", ");
             x.sector = label(x.industry);
+            x.executives = x.chiefs
+              .map((id) => ({ name: label(id), title: "CEO", url: x.url }))
+              .filter((p) => p.name);
           }
           return x;
         }),
@@ -346,6 +354,7 @@ const Live = (() => {
         result.employees = wiki.employees;
         result.location = wiki.location;
         result.sector = wiki.sector;
+        result.executives = wiki.executives;
       }
       if (github) {
         result.sources.push({ label: "GitHub", url: github.url });
@@ -623,7 +632,13 @@ const Live = (() => {
   }
   async function run(
     rows,
-    { signal, progress = () => {}, research = create().research } = {},
+    {
+      signal,
+      progress = () => {},
+      research = create().research,
+      people,
+      onPeople = () => {},
+    } = {},
   ) {
     const output = [];
     for (const r of rows) {
@@ -643,6 +658,10 @@ const Live = (() => {
         };
       }
       const row = attach(r, live);
+      if (people) {
+        onPeople(row.key);
+        row.live.people = await people(row, { signal, load: request, host });
+      }
       output.push(row);
       progress(output.length, r.key, row);
     }

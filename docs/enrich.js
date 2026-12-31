@@ -18,6 +18,7 @@
   function busy(active) {
     for (const id of [
       "goLive",
+      "exportPeople",
       "importList",
       "restore",
       "researchBatch",
@@ -30,6 +31,44 @@
     $("stopLive").hidden = !active;
     $("researchBar").setAttribute("aria-busy", String(active));
     $("candidates").replaceChildren();
+  }
+
+  const peopleMode = () => location.hash === "#people";
+  const targetFor = (r) =>
+    r.account ? owner(r.account) : "Marketing leadership";
+  function peopleDetails(r) {
+    const info = r.live?.people;
+    const target = info?.target || targetFor(r);
+    if (!info)
+      return `<section class="personBox"><div class="eyebrow">Target role</div><strong>${esc(target)}</strong>
+      ${People.suppressed(r) ? "<p>Resolve the account hold before looking up people.</p>" : `<button class="lookupPeople" data-people="${esc(r.key)}">Find decision-makers →</button>`}</section>`;
+    return `<section class="personBox">
+      <div class="line"><div class="eyebrow">OUTLIER People</div><span class="meter">${info.contacts.length} found</span></div>
+      <p>Target · ${esc(target)}</p>
+      ${
+        info.contacts
+          .map(
+            (
+              person,
+              i,
+            ) => `<div class="personRow"><span class="initials" aria-hidden="true">${esc(
+              person.name
+                .split(" ")
+                .map((x) => x[0])
+                .slice(0, 2)
+                .join(""),
+            )}</span>
+      <div><strong>${esc(person.name)}</strong><div>${esc(person.title)}</div>
+      <small>${esc(person.why)}</small>
+      ${link(person.url, person.kind)}
+      <div class="emailState">${esc(person.status)}${person.email ? " · " + esc(person.email) : ""}</div></div></div>`,
+          )
+          .join("") ||
+        `<p>${esc(info.notes[0] || "No named role found in the public sources checked. Try a verified directory search locally.")}</p>`
+      }
+      <details><summary>Sources and email verification</summary><p>Role evidence can age. Confirm the person still holds this role. An address published online has not passed mailbox verification. The private CLI checks Hunter Free and withholds catch-all results.</p>
+      ${info.checked.map((u) => link(u, new URL(u).pathname)).join("")}
+      ${link("https://github.com/nuo24/outlier-signals#outlier-people", "Set up private verification")}</details></section>`;
   }
   function liveDetails(l) {
     if (!l) return "";
@@ -79,6 +118,10 @@
         $("companyQuery").value = key;
       } else targets = [...batch];
       await Live.run(targets, {
+        people: (r, ctx) =>
+          People.discover(r, { ...ctx, target: targetFor(r) }),
+        onPeople: (d) =>
+          report("Checking leadership and marketing roles at " + d + "…"),
         signal,
         progress: (n, domain, row) => {
           if (!row) {
@@ -162,26 +205,51 @@
   $("stopLive").onclick = () => controller?.abort();
 
   function hero() {
-    const active = location.hash === "#enrich";
-    title.textContent = active ? "OUTLIER Enrich" : original[0];
-    sub.textContent = active
-      ? "Research a company’s products, hiring activity and public footprint."
-      : original[1];
-    document.title = active ? "OUTLIER Enrich · Company research" : original[3];
-    const values = [
-      [batch.length, "Unique domains"],
-      batch.some((r) => r.live)
-        ? [
-            batch.filter((r) => r.live?.sources.length).length,
-            "With live sources",
-          ]
-        : [
-            batch.filter((r) => r.source === "Research").length,
-            "Categories added",
-          ],
-      [batch.filter((r) => r.route === "Hold").length, "On hold"],
-      ["$0", "Data spend"],
-    ];
+    const active = location.hash === "#enrich" || peopleMode();
+    const isPeople = peopleMode();
+    document.querySelector("#enrich .tools h2").textContent = isPeople
+      ? "Decision-makers"
+      : "Account research";
+    $("goLive").innerHTML =
+      (isPeople ? "Find people" : "Research company") + icon("arrow");
+    $("researchBatch").textContent = isPeople ? "Find for all" : "Research all";
+    const all = batch.flatMap((r) => r.live?.people?.contacts || []);
+    title.textContent = isPeople
+      ? "OUTLIER People"
+      : active
+        ? "OUTLIER Enrich"
+        : original[0];
+    sub.textContent = isPeople
+      ? "Find marketing and growth leaders, see the evidence and check contact status."
+      : active
+        ? "Research a company’s products, hiring activity and public footprint."
+        : original[1];
+    document.title = isPeople
+      ? "OUTLIER People · Decision-maker research"
+      : active
+        ? "OUTLIER Enrich · Company research"
+        : original[3];
+    const values = isPeople
+      ? [
+          [batch.length, "Companies"],
+          [batch.filter((r) => r.live?.people).length, "Processed"],
+          [all.length, "People found"],
+          ["$0", "Data spend"],
+        ]
+      : [
+          [batch.length, "Unique domains"],
+          batch.some((r) => r.live)
+            ? [
+                batch.filter((r) => r.live?.sources.length).length,
+                "With live sources",
+              ]
+            : [
+                batch.filter((r) => r.source === "Research").length,
+                "Categories added",
+              ],
+          [batch.filter((r) => r.route === "Hold").length, "On hold"],
+          ["$0", "Data spend"],
+        ];
     $("stats").innerHTML = active
       ? values
           .map(([n, label]) => `<div><b>${n}</b><span>${label}</span></div>`)
@@ -202,7 +270,9 @@
     $("record").innerHTML =
       `<div class="line"><div class="eyebrow">Company record</div>${badge(r)}</div>
     <div class="company">${a ? symbol(a) : ""}<div class="accountName"><h2>${esc(r.company)}</h2><small>${esc(r.key)}</small></div></div>
+    ${peopleMode() ? peopleDetails(r) : ""}
     ${liveDetails(r.live)}
+    ${!peopleMode() ? peopleDetails(r) : ""}
     <div class="ask section ${r.reasons.length ? "warning" : ""}">
     <div class="eyebrow">${r.reasons.length ? "Hold from CRM export" : "Next check"}</div>
     ${r.reasons.map((x) => `<p>${esc(x)}</p>`).join("") || "<p>Verify the live role and check for an existing account owner in your CRM before import.</p>"}
@@ -221,7 +291,15 @@
     <div class="trace">${r.count} input row${r.count === 1 ? "" : "s"} · Name from ${r.nameSource} · CRM ${esc(r.crm || "unchecked")}</div>
     <button class="copy back" id="backQueue">↑ Back to list</button>`;
   }
+  function personCell(r) {
+    const info = r.live?.people,
+      p = info?.contacts[0];
+    const label = p?.name || (info ? "No match" : targetFor(r));
+    return `<span class="signal"><strong title="${esc(label)}">${esc(label)}</strong><small>${esc(p?.title || (info ? "See evidence" : "Target role"))}</small></span>`;
+  }
   function draw() {
+    document.querySelector("#enrich .titles span:nth-child(2)").textContent =
+      peopleMode() ? "Lead / target" : "Product category";
     const q = $("lookup").value.trim().toLowerCase();
     const pool = batch.filter((r) =>
       [
@@ -232,6 +310,7 @@
         r.account?.company,
         r.live?.title,
         r.live?.sector,
+        ...(r.live?.people?.contacts || []).map((c) => c.name + " " + c.title),
         r.live?.location,
         r.crm,
       ]
@@ -257,8 +336,12 @@
             i,
           ) => `<button class="row cols" data-choice="${i}" aria-pressed="${current === r}">
     <span class="brand">${r.account ? symbol(r.account) : `<span class="symbol" style="--tone:#1a6957">${esc(r.company.charAt(0).toUpperCase())}</span>`}<span><strong>${esc(r.company)}</strong><small>${esc(r.key)}</small></span></span>
-    <span class="signal"><strong title="${esc(r.category)}">${esc(r.category || "No category")}</strong><small>${r.account ? esc(r.account.segment) + " · " + r.account.score + "/100" : r.live ? r.live.sources.length + (r.live.sources.length === 1 ? " public source" : " public sources") : "Unmatched"}${fit && fit === r.account?.segment ? " · Fit" : ""}</small></span>
-    ${badge(r)}</button>`,
+    ${
+      peopleMode()
+        ? personCell(r)
+        : `<span class="signal"><strong title="${esc(r.category)}">${esc(r.category || "No category")}</strong><small>${r.account ? esc(r.account.segment) + " · " + r.account.score + "/100" : r.live ? r.live.sources.length + (r.live.sources.length === 1 ? " public source" : " public sources") : "Unmatched"}${fit && fit === r.account?.segment ? " · Fit" : ""}</small></span>
+    `
+    }${badge(r)}</button>`,
         )
         .join("") ||
       '<div class="blank">No matches. <button id="clearList">Clear filters</button></div>';
@@ -268,6 +351,10 @@
       (view.length === 1 ? " record · " : " records · ") +
       n +
       " for review";
+    $("exportPeople").hidden = !view.some(
+      (r) => r.live?.people?.contacts.length,
+    );
+    $("exportPeople").disabled = !!controller;
     $("reviewExport").disabled = !n;
     $("audit").disabled = !!controller || !view.length;
     if (controller) $("reviewExport").disabled = true;
@@ -306,6 +393,8 @@
     current = null;
     draw();
   };
+  $("exportPeople").onclick = () =>
+    saveFile(People.toCsv(view, csvCell), "people-research");
   $("audit").onclick = () => saveFile(auditCsv(view, date), "enrich-audit");
   $("reviewExport").onclick = () =>
     openExport(view.map((r) => r.account).filter(Boolean));
@@ -331,7 +420,9 @@
       return;
     }
     report(
-      "Local match complete. Choose Research all to fetch public evidence for the full batch.",
+      "Local match complete. Choose " +
+        $("researchBatch").textContent +
+        " to fetch evidence for the full batch.",
     );
     $("candidates").replaceChildren();
     $("companyQuery").value = "";
@@ -351,6 +442,11 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.demo && !controller) startResearch(b.dataset.demo);
+    if (b.dataset.people && !controller) {
+      location.hash = "people";
+      startResearch(b.dataset.people);
+      return;
+    }
     if (b.dataset.enrich) {
       refresh(Enrich.domain(b.dataset.enrich));
       window.addEventListener(
@@ -388,6 +484,9 @@
     if (b.id === "backQueue")
       $("queue").querySelector('[aria-pressed="true"]')?.focus();
   });
-  window.addEventListener("hashchange", hero);
+  window.addEventListener("hashchange", () => {
+    hero();
+    draw();
+  });
   refresh();
 })();

@@ -4,7 +4,8 @@ const fs = require("node:fs"),
   path = require("node:path");
 const { parseArgs } = require("node:util");
 const E = require("./docs/enrich-core");
-const { csv, auditCsv } = require("./docs/export");
+const People = require("./docs/people");
+const { csv, auditCsv, csvCell, owner } = require("./docs/export");
 
 // Accept JSON and the exact assignment wrappers from the static viewer.
 // Treat user files as data. Never evaluate a private snapshot as JavaScript.
@@ -30,6 +31,8 @@ async function main() {
       },
       input: { type: "string" },
       live: { type: "boolean" },
+      "hunter-free": { type: "boolean" },
+      "max-requests": { type: "string", default: "3" },
       domain: { type: "string" },
       find: { type: "string" },
       format: { type: "string", default: "audit" },
@@ -39,12 +42,14 @@ async function main() {
   });
   if (values.help) {
     console.log(
-      "node enrich.js [--domain example.com | --find name | --input companies.csv [--live]] [--signals data.js] [--research catalog.json] [--segment Software] [--format audit|clay|hubspot]",
+      "node enrich.js [--domain example.com | --find name | --input companies.csv [--live]] [--signals data.js] [--research catalog.json] [--segment Software] [--format audit|clay|hubspot|people|verified] [--hunter-free --max-requests 3]",
     );
     return;
   }
-  if (!["audit", "clay", "hubspot"].includes(values.format))
-    throw Error("Use audit, clay or hubspot.");
+  if (
+    !["audit", "clay", "hubspot", "people", "verified"].includes(values.format)
+  )
+    throw Error("Use audit, clay, hubspot, people or verified.");
   const snapshot = readSnapshot(values.signals, "SIGNALS");
   const refs = readSnapshot(values.research, "RESEARCH");
   const Live = require("./docs/live");
@@ -64,8 +69,28 @@ async function main() {
       ? undefined
       : E.parse(fs.readFileSync(values.input, "utf8"));
   let rows = E.rank(E.build(snapshot.accounts, refs, input), values.segment);
-  if (values.live || values.domain) {
+  const personOutput = ["people", "verified"].includes(values.format);
+  if (
+    values["hunter-free"] &&
+    (!personOutput || (!values.domain && !values.input))
+  )
+    throw Error("Use --domain or --input with --format people or verified.");
+  if (values.format === "verified" && !values["hunter-free"])
+    throw Error(
+      "Verified export requires --hunter-free and a local free account.",
+    );
+  const verify = values["hunter-free"]
+    ? await require("./hunter").connect(process.env.HUNTER_API_KEY, {
+        limit: Number(values["max-requests"]),
+      })
+    : null;
+  if (values.live || values.domain || personOutput) {
     rows = await Live.run(rows, {
+      people: (r, ctx) =>
+        People.discover(r, {
+          ...ctx,
+          target: r.account ? owner(r.account) : "Marketing leadership",
+        }),
       progress: (n, d, r) => {
         if (r)
           console.error(
@@ -80,6 +105,20 @@ async function main() {
           );
       },
     });
+  }
+  if (personOutput) {
+    if (verify) for (const row of rows) await verify(row);
+    const file = People.toCsv(rows, csvCell, values.format === "verified");
+    console.error(
+      file.split("\r\n").length - 1,
+      "people rows ·",
+      rows
+        .flatMap((r) => r.live.people.contacts)
+        .filter((c) => c.status === "Verified").length,
+      "verified",
+    );
+    process.stdout.write(file + "\r\n");
+    return;
   }
   const date = snapshot.observed.slice(0, 10);
   const selected = rows.map((r) => r.account).filter(Boolean);

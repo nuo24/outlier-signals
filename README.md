@@ -1,10 +1,10 @@
 [![OUTLIER Signals, an independent Profound field study by Nathan Okolo](docs/cover.png)](https://nuo24.github.io/outlier-signals/)
 
-# OUTLIER Signals + Enrich
+# OUTLIER Signals + Enrich + People
 
 **Which marketing teams are hiring to improve visibility in AI answers?** I built a research workflow that converts public job postings into an account list a go-to-market team can inspect before acting. This is an independent study of a use case for [Profound](https://www.tryprofound.com/features). I have no affiliation with Profound or access to its customer data.
 
-**[Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
+**[Open the explorer](https://nuo24.github.io/outlier-signals/) · [Enrich accounts](https://nuo24.github.io/outlier-signals/#enrich) · [Find people](https://nuo24.github.io/outlier-signals/#people) · [Read the case study](https://nuo24.github.io/outlier-signals/#study) · [Watch 60 seconds](https://nuo24.github.io/outlier-signals/signals.mp4) · [Try a different cutoff](https://nuo24.github.io/outlier-signals/#method)**
 
 ## The result
 
@@ -22,6 +22,36 @@ I selected 45 companies across software, finance, commerce and services, includi
 | Priority accounts for research | **15** |
 
 The resulting review list was **46% smaller** than the broad keyword list, calculated as (28 − 15) / 28. This is a reduction in review volume. Precision, time saved, pipeline and revenue remain unmeasured. The Held tab shows ten companies because it also includes three without matching roles.
+
+## OUTLIER People
+
+**[Find a decision-maker](https://nuo24.github.io/outlier-signals/#people)** · Try Profound, then HubSpot. Open each role citation to judge the match. Use **People CSV** for the visible people and evidence. The list can be empty. Site coverage varies across companies.
+
+1. **Signals** suggests a role based on hiring evidence. Choose **Find decision-makers** in the account brief.
+2. **Enrich** researches each domain. The People view shares the same batch. Use **Paste CSV → Match locally → Find for all** to process multiple companies.
+3. **People** checks company structured data and up to two additional first-party pages. The Profound and HubSpot examples have source URL hints for the newsroom or management directory. Names and titles are extracted at lookup time. A matched Wikidata CEO statement without an end date can serve as a fallback.
+4. The ranker prioritizes matching functional ownership, then marketing leadership, related growth roles, commercial leadership and executive fallbacks. Confirm current employment and decision authority before acting. Domain conflicts, CRM restrictions, Signals holds and known ownership checks suppress people lookups. A company outside the watchlist can be researched while remaining on hold for CRM import.
+
+**Email status matters.** Public pages can contain a matching work address. The browser labels it unverified and never generates a guessed address. The public dashboard requests no credentials. The private verifier uses a separate export and never sends mail. A positive result is a provider assessment at a point in time. It cannot guarantee inbox placement or prove the person owns a purchasing decision.
+
+### Private verification on Hunter Free
+
+From a trusted local checkout on macOS, run `./verify-people.command` with Node 20+ installed. Enter the domain and a [Hunter Free API key](https://hunter.io/api-keys) at the hidden terminal prompt. The launcher writes only verified rows under `private/`. An empty result has headers only. Keep keys and exports off GitHub. Never paste your key into the public demo or a chat.
+
+For a batch, supply `HUNTER_API_KEY` through your local environment, then run these commands. The first produces public research without Hunter. The second uses your free allowance.
+
+```sh
+mkdir -p private
+node enrich.js --domain tryprofound.com --format people > private/research.csv
+node enrich.js --input private/input.csv --format verified --hunter-free --max-requests 3 > private/verified.csv
+```
+
+The [local adapter](hunter.js) checks the [Hunter account](https://hunter.io/api-documentation/v2) first. It stops unless the Free plan and remaining pooled credits are confirmed. Three lookup requests per run is the default, shared across domains, excluding the free account check. Each lookup can use part of your [monthly allowance](https://hunter.io/pricing). The adapter sends the company domain and candidate names or business addresses to Hunter. It uses department search when a relevant marketing lead is missing, then Finder as needed and a separate Verifier check. The verified file excludes generic inboxes, personal domains, mismatched identities, catch-all addresses, unknown results and failed checks. Use `--format people --hunter-free` to inspect status and provenance alongside any verified rows. CRM route remains a separate field.
+
+### Design references
+
+[Enrichment Tables](https://github.com/graphed-inc/marketing-skills/tree/1bc7bcd3dfbf6a02d6b5fa940589fe02b3eb5750/skills/enrichment-tables) and [Enrich LinkedIn Engagers](https://github.com/graphed-inc/marketing-skills/tree/1bc7bcd3dfbf6a02d6b5fa940589fe02b3eb5750/skills/enrich-linkedin-engagers) informed the sequence of discovery, deduplication, suppression and verification. OUTLIER uses its own public-source adapters, skips LinkedIn scraping, and excludes catch-all results. [Graphed MIT license](third_party/graphed/LICENSE).
+
 
 ## OUTLIER Enrich
 
@@ -48,7 +78,7 @@ https://www.stripe.com/,,,
 
 The eight-field indicator measures availability of title, summary, category, founding year, location, dated headcount, GitHub organization and hiring feed. It does not estimate buying intent. Today's public data sits alongside the dated Signals evidence. New companies stay out of the scored CRM handoff until the account is reviewed and added to Signals. Use **Export audit** to take those new company profiles with you.
 
-**Free usage and privacy.** No account, secret, paid fallback or server deployment is required. The page starts offline matching without any external lookup. Name searches send the search term to suggestion providers. Live requests send normalized domains, public site identifiers and derived search terms directly from the browser or CLI to the providers above. Providers can log requests. Pasted CRM fields and input URL paths stay local. Use only public domains. No contact finding, CRM writes or outreach. The app keeps a short in-memory cache and processes one company at a time. It respects [Reader](https://jina.ai/reader/) pacing and stops calling a provider for the session after HTTP 429. [GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) and other services have separate quotas. Blocked, stale, oversized or unavailable pages can yield incomplete records. Try small batches first.
+**Free usage and privacy.** Public research requires no account, key or server deployment. Private verification is optional. The page starts offline matching without any external lookup. Name searches send the search term to suggestion providers. Live requests send normalized domains, public site identifiers and derived search terms directly from the browser or CLI to the providers above. Providers can log requests. Pasted CRM fields and input URL paths stay local. Use only public domains. Public role research runs automatically. No CRM writes or outreach. The app keeps a short in-memory cache and processes one company at a time. It respects [Reader](https://jina.ai/reader/) pacing and stops calling a provider for the session after HTTP 429. [GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) and other services have separate quotas. Blocked, stale, oversized or unavailable pages can yield incomplete records. Try small batches first.
 
 ### Live CLI
 

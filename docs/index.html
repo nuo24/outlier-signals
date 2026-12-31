@@ -10,7 +10,7 @@
     />
     <meta
       property="og:title"
-      content="OUTLIER Signals + Enrich · Live company research"
+      content="OUTLIER Signals, Enrich &amp; People · Live company research"
     />
     <meta
       property="og:description"
@@ -36,6 +36,7 @@
     <script defer src="enrich-core.js"></script>
     <script defer src="export.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="people.js"></script>
     <script defer src="live.js"></script>
     <script defer src="enrich.js"></script>
   </head>
@@ -49,7 +50,8 @@
           >
           <div class="navlinks">
             <a href="#explorer">Explorer</a><a href="#enrich">Enrich</a
-            ><a href="#study">Case study</a><a href="#method">Method</a>
+            ><a href="#people">People</a><a href="#study">Case study</a
+            ><a href="#method">Method</a>
           </div>
           <a
             class="git"
@@ -150,7 +152,9 @@
                 Profound
               </button>
               <button type="button" data-demo="supabase.com">Supabase</button>
-              <button type="button" data-demo="stripe.com">Stripe</button></span
+              <button type="button" data-demo="hubspot.com">
+                HubSpot
+              </button></span
             >
             <details>
               <summary>Who receives the query?</summary>
@@ -159,7 +163,9 @@
                 shares normalized domains and public site identifiers with Jina
                 Reader, Microlink, Wikidata, GitHub and public job boards. CRM
                 fields stay in this tab. Use public company domains only. Free
-                services have rate limits.
+                services have rate limits. People also checks public company
+                pages for role evidence. Email verification requires a private
+                local setup.
               </p>
             </details>
           </div>
@@ -177,6 +183,7 @@
               title="Research every domain in the active batch"
             >
               Research all</button
+            ><button id="exportPeople" hidden>People CSV</button
             ><button id="audit" class="dark">
               <i data-i="down"></i> Export audit
             </button>

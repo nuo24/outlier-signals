@@ -210,6 +210,7 @@ function detail() {
     ${a.collapsed ? `<p>${a.collapsed} repeat or near-duplicate posting${a.collapsed === 1 ? "" : "s"} merged.</p>` : ""}</div>
     ${eligible(a) ? `<div class="section ask"><div class="eyebrow">Proposed Profound test</div><p><strong>“${esc(promptFor(a))}”</strong></p><p>${esc(hypothesis(a))}</p><p>Suggested owner · <b>${esc(owner(a))}</b></p></div>` : ""}
     ${batch.some((r) => r.account === a) ? `<button class="copy enrichLink" data-enrich="${esc(a.domain)}">Enrich · ${batch.find((r) => r.account === a).route} →</button>` : ""}
+    ${batch.some((r) => r.account === a) ? `<button class="copy" data-people="${esc(a.domain)}">Find decision-makers →</button>` : ""}
     <button class="copy" id="copy">${icon("copy")} Copy brief</button><button class="copy back" id="back">↑ Back to accounts</button>`;
 }
 function showDetail() {
@@ -433,11 +434,13 @@ $("threshold").oninput = () => {
 };
 $("threshold").oninput();
 function navigate() {
-  const active = ["enrich", "study", "method"].includes(location.hash.slice(1))
+  const active = ["enrich", "people", "study", "method"].includes(
+    location.hash.slice(1),
+  )
     ? location.hash.slice(1)
     : "explorer";
   for (const id of ["explorer", "enrich", "study", "method"])
-    $(id).hidden = id !== active;
+    $(id).hidden = id !== (active === "people" ? "enrich" : active);
   document
     .querySelectorAll(".navlinks a")
     .forEach((el) =>

@@ -219,4 +219,5 @@ function auditCsv(rows, date) {
     .map((row) => row.map((x) => csvCell(x ?? "")).join(","))
     .join("\r\n");
 }
-if (typeof module !== "undefined") module.exports = { csv, csvCell, auditCsv };
+if (typeof module !== "undefined")
+  module.exports = { csv, csvCell, auditCsv, owner };
